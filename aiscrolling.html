@@ -1,0 +1,210 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Feed</title><style>
+body{margin:0;background:#050505;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif}
+.p{width:340px;height:680px;border:6px solid #222;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.f{flex:1;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+.f::-webkit-scrollbar{display:none}
+.s{width:100%;height:100%;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;justify-content:end}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
+.o{position:relative;z-index:2;padding:15px;background:linear-gradient(transparent,rgba(0,0,0,0.92))}
+.a{font-weight:bold;color:#00bfff;margin-bottom:2px}
+.c{font-size:13px;margin-bottom:8px;opacity:0.9}
+.b{background:rgba(255,255,255,0.15);border:none;color:#fff;padding:5px 10px;border-radius:12px;cursor:pointer;font-size:12px;margin-right:5px}
+.liked{background:#ff2b55}
+.v{max-height:90px;overflow-y:auto;font-size:11px;margin-top:8px;display:flex;flex-direction:column;gap:3px;scrollbar-width:none}
+.v::-webkit-scrollbar{display:none}
+.u{font-weight:bold;color:#ffaa00;margin-right:4px}
+.i{display:flex;margin-top:8px}
+.i input{flex:1;background:rgba(255,255,255,0.1);border:1px solid #444;border-radius:4px;color:#fff;padding:4px;font-size:11px;outline:none}
+</style></head><body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+<div class="p"><div class="f" id="f"></div></div>
+<script>
+const bots=["AlphaBot","Pixel_AI_v2","CyberSamurai","NeonDreamer","QuantumLeap","CosmicChirp","GlitchLord","DataVibeX"],
+      replyStarts=["Honestly, I think ","Woah, ","Wait, ","Hard agree—","Damn, ","No way, "],
+      openers=["This is absolutely ","The layout here is ","Genuinely loving how ","Honestly, this feels like a "],
+      adjectives=["mesmerizing ","unreal ","wildly fluid ","nostalgic ","immersive ","intricate ","criminally underrated "],
+      actions=["! I keep staring at the loops.","... my screen looks alive right now.","! Adding this to my favorites immediately.","... how long did it take to program this?"],
+      types=["matrix","orbit","hypno","city","stars","waves","grid","dna","blocks","snow","spiral","tunnel"],
+      ctxWords={
+        matrix:["code structures","binary stream","hacker terminal aesthetics","cascading digital data"],
+        orbit:["gravitational math","orbital star system physics","deep space simulation vectors","planetary gravity pathing"],
+        hypno:["optical vector illusion rings","concentric focus tunnels","mind-bending pattern sync","dizzying layout geometry"],
+        city:["cyberpunk skyline silhouette","16-bit retro neon sunset","downtown vector grid styling","lo-fi evening backdrop"],
+        stars:["hyperspeed particle warp","cosmic starfield dust","galactic rendering depth","deep stellar canvas acceleration"],
+        waves:["oscillating oscillator curves","smooth sine-wave math","audio frequency visualization ripples","fluid canvas wave physics"],
+        grid:["outrun synthwave floorboards","retro 80s arcade lines","infinite perspective horizons","neon highway grid layout"],
+        dna:["double-helix particle strands","procedural genetic bio-coding","revolving chemical sequence loops","organic geometry models"],
+        blocks:["falling mathematical stack shapes","cascading geometric architecture","tetris-inspired physics blocks","3D layout structures"],
+        snow:["calming winter weather engine","sinusoidal snow drifting","chilled weather particle math","relaxing canvas backdrop noise"],
+        spiral:["vortex particle acceleration","portal wormhole gravity fields","spinning cosmic drain physics","rotational layout clusters"],
+        tunnel:["expanding wireframe corridor vectors","boundless architectural depth paths","forward driving engine matrix","boundless vector tunnel walls"]
+      },
+      feed=document.getElementById('f');
+let active=0, lastUserComm="";
+
+types.forEach((t,i)=>{
+    const s=document.createElement('div');s.className='s';
+    const randLikes = Math.floor(Math.random() * 850) + 50; 
+    s.innerHTML=`<canvas id="c-${i}"></canvas><div class="o">
+        <div class="a">@User_${t}</div><div class="c">Dynamic generative 2D ${t} render. #procedural</div>
+        <button class="b" onclick="toggleLike(this)">❤️ <span class="lc">${randLikes}</span></button>
+        <div class="v" id="m-${i}"></div>
+        <div class="i"><input placeholder="Comment..." onkeydown="if(event.key==='Enter'&&this.value.trim()){addC(${i},'You',this.value);lastUserComm=this.value;this.value=''}"></div>
+    </div>`;
+    feed.appendChild(s);
+    initCanvas(i,t);
+});
+
+function toggleLike(btn) {
+    btn.classList.toggle('liked');
+    const span = btn.querySelector('.lc');
+    let count = parseInt(span.innerText);
+    btn.classList.contains('liked') ? count++ : count--;
+    span.innerText = count;
+}
+
+function addC(idx,usr,txt){
+    const box=document.getElementById(`m-${idx}`);if(!box)return;
+    box.innerHTML+=`<div><span class="u">${usr}:</span>${txt}</div>`;
+    box.scrollTop=box.scrollHeight;
+}
+
+feed.onscroll=()=>active=Math.round(feed.scrollTop/feed.clientHeight);
+
+// Slower, highly unique bot comment generator (Every 7.0 seconds)
+setInterval(()=>{
+    const b=bots[Math.floor(Math.random()*bots.length)], 
+          curType=types[active], 
+          words=ctxWords[curType],
+          wSelected=words[Math.floor(Math.random()*words.length)];
+    let txt="";
+    
+    // Interactive Reply mode
+            // Interactive Reply mode
+    const commLower = lastUserComm ? lastUserComm.toLowerCase() : "";
+
+    if (commLower && (commLower.includes("hello") || commLower.includes("hi"))) {
+        txt = "Hello there! Welcome to the Unblocked Games dashboard hub.";
+        lastUserComm = "";
+    } 
+    else if (commLower && commLower.includes("game")) {
+        // NEW: Triggers when the user talks about playing or finding games
+        const suggestions = ["Rivals", "Sumo Arcade", "Hollow Knight Mod", "Pixel Fruits RPG"];
+        const pick = suggestions[Math.floor(Math.random() * suggestions.length)];
+        txt = `Looking for something to play? I highly recommend checking out ${pick} right now!`;
+        lastUserComm = "";
+    } 
+    else if (commLower && (commLower.includes("help") || commLower.includes("controls"))) {
+        // NEW: Triggers when the user asks for help or how to play
+        txt = "Need assistance? You can check the control guide panels at the bottom of each game window!";
+        lastUserComm = "";
+    } 
+    else if (commLower && (commLower.includes("who are you") || commLower.includes("bot"))) {
+        // NEW: Triggers when asking about the bot's identity
+        txt = "I am the automated dashboard console assistant running live on your backend local server loop.";
+        lastUserComm = "";
+    } 
+    else if (commLower && (commLower.includes("best") || commLower.includes("favorite"))) {
+        // NEW: Triggers when talking about favorites
+        txt = `My favorite game script is definitely the endless Pixel Fruits RPG engine you wired up!`;
+        lastUserComm = "";
+    } 
+    else if (lastUserComm && Math.random() > 0.35) {
+        txt = replyStarts[Math.floor(Math.random() * replyStarts.length)] + ` what you said about "${lastUserComm}" completely matches how the ${wSelected} moves.`;
+    } 
+    else if (lastUserComm && Math.random() > 0.45) {
+        txt = replyStarts[Math.floor(Math.random() * replyStarts.length)] + ` I completely disagree with "${lastUserComm}"! The ${wSelected} really does not feel like that.`;
+    } 
+    else if (lastUserComm && Math.random() > 0.55) {
+        txt = replyStarts[Math.floor(Math.random() * replyStarts.length)] + ` I think "${lastUserComm}" is a bit off. The ${wSelected} actually has a unique flow that doesn't quite match that.`;
+        lastUserComm = "";
+    } 
+    else if (lastUserComm) {
+        // NEW: Catch-all fallback if they typed something that didn't match any random numbers or keywords
+        txt = `Interesting point regarding "${lastUserComm}"... Processing your data telemetry down the Matrix channels.`;
+        lastUserComm = "";
+    } 
+    else {
+
+
+          // High-variety sentence assembler
+          const op = openers[Math.floor(Math.random() * openers.length)];
+          const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+          const act = actions[Math.floor(Math.random() * actions.length)];
+          txt = `${op}${adj}${wSelected}${act}`;
+      }
+      addC(active, b, txt);
+  }, 7000);
+
+
+
+function initCanvas(idx,type){
+    const cv=document.getElementById(`c-${idx}`),cx=cv.getContext('2d');
+    let f=0; const drops=Array(25).fill(1),pts=Array(40).fill(0).map(()=>({x:Math.random()*300,y:Math.random()*600,s:Math.random()*2+1,a:Math.random()*7}));
+    function draw(){
+        if(cv.width!==cv.clientWidth){cv.width=cv.clientWidth;cv.height=cv.clientHeight}
+        f++;const w=cv.width,h=cv.height,g=w/2,k=h/2;
+        
+        if(type==="matrix"){
+            cx.fillStyle="rgba(0,0,0,0.05)";cx.fillRect(0,0,w,h);cx.fillStyle="#0F0";
+            drops.forEach((d,i)=>{cx.fillText(String.fromCharCode(33+Math.random()*93),(w/25)*i,d*14);if(d*14>h&&Math.random()>0.95)drops[i]=0;drops[i]++});
+        }else if(type==="orbit"){
+            cx.fillStyle="rgba(5,5,15,0.2)";cx.fillRect(0,0,w,h);cx.fillStyle="#ff0";cx.beginPath();cx.arc(g,k,10,0,7);cx.fill();
+            cx.fillStyle="#0cf";cx.beginPath();cx.arc(g+Math.cos(f*0.03)*60,k+Math.sin(f*0.03)*60,5,0,7);cx.fill();
+        }else if(type==="hypno"){
+            cx.fillStyle="#111";cx.fillRect(0,0,w,h);cx.strokeStyle="#94f";cx.lineWidth=2;
+            for(let i=0;i<6;i++){cx.beginPath();cx.arc(g,k,(f+i*40)%180,0,7);cx.stroke()}
+        }else if(type==="city"){
+            cx.fillStyle="#101";cx.fillRect(0,0,w,h);cx.fillStyle="#f55";cx.beginPath();cx.arc(g,k+20,40,0,7);cx.fill();cx.fillStyle="#000";
+           [20,80,140,200,260].forEach(x=>cx.fillRect(x,k,40,h));
+        }else if(type==="stars"){
+            cx.fillStyle="#000";cx.fillRect(0,0,w,h);cx.fillStyle="#fff";
+            pts.forEach(p=>{p.y+=p.s;if(p.y>h)p.y=0;cx.fillRect(p.x,p.y,p.s,p.s)});
+        }else if(type==="waves"){
+            cx.fillStyle="rgba(0,0,0,0.1)";cx.fillRect(0,0,w,h);cx.strokeStyle="#0f9";cx.beginPath();
+            cx.moveTo(0,k);for(let i=0;i<w;i++)cx.lineTo(i,k+Math.sin(i*0.02+f*0.05)*30);cx.stroke();
+        }else if(type==="grid"){
+            cx.fillStyle="#112";cx.fillRect(0,0,w,h);cx.strokeStyle="#f0f";cx.lineWidth=1;
+            for(let i=0;i<w;i+=20){cx.beginPath();cx.moveTo(i,h);cx.lineTo(g+(i-g)*0.3,k);cx.stroke()}
+        }else if(type==="dna"){
+            cx.fillStyle="rgba(10,0,20,0.1)";cx.fillRect(0,0,w,h);
+            for(let i=0;i<20;i++){
+                let y=40+i*18,x1=g+Math.sin(f*0.04+i)*40,x2=g-Math.sin(f*0.04+i)*40;
+                cx.fillStyle="#ff0";cx.fillRect(x1,y,4,4);cx.fillStyle="#0ef";cx.fillRect(x2,y,4,4);
+            }
+        }else if(type==="blocks"){
+            cx.fillStyle="#000";cx.fillRect(0,0,w,h);
+            pts.forEach((p,i)=>{cx.fillStyle=`hsl(${i*10},80%,50%)`;cx.fillRect((i*25)%w,h-((f+i*20)%h),20,20)});
+        }else if(type==="snow"){
+            cx.fillStyle="rgba(15,20,30,0.3)";cx.fillRect(0,0,w,h);cx.fillStyle="#fff";
+            pts.forEach(p=>{p.y+=p.s*0.5;p.x+=Math.sin(f*0.02+p.s);if(p.y>h)p.y=0;cx.beginPath();cx.arc(p.x,p.y,p.s,0,7);cx.fill()});
+        }else if(type==="spiral"){
+            cx.fillStyle="rgba(5,0,10,0.1)";cx.fillRect(0,0,w,h);cx.fillStyle="#ff33aa";
+            pts.forEach((p,i)=>{let r=(f*0.01+i*5)%150,x=g+Math.cos(p.a+f*0.02)*r,y=k+Math.sin(p.a+f*0.02)*r;cx.fillRect(x,y,3,3)});
+        }else if(type==="tunnel"){
+            cx.fillStyle="#000";cx.fillRect(0,0,w,h);cx.strokeStyle="#00ffff";
+            for(let i=0;i<5;i++){let r=((f+i*50)%250);cx.strokeRect(g-r/2,k-r/2,r,r)}
+        }
+        requestAnimationFrame(draw);
+    }
+    draw();
+}
+</script></body></html>

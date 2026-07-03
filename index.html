@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UGames</title>
+        <style>
+        body {
+            /* Creates a smooth, cool diagonal swirl of blues and deep reds */
+            background: linear-gradient(-45deg, #0b132b, #1c2541, #780000, #c1121f, #003049);
+            background-size: 400% 400%;
+            animation: swirlAnimation 15s ease infinite;
+            
+            /* Keeps the background full-screen and resets margins */
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            color: #ffffff; /* Turns your text white so it pops off the dark background */
+        }
+
+        /* This creates a slow, hypnotic shifting effect for the gradient */
+        @keyframes swirlAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .Dashboard-title {
+            font-family: Impact, sans-serif;
+            font-size: 45px;
+            text-align: center;
+            font-weight: bold;
+            padding-top: 40px;
+            color: #38bdf8; /* Matches the bright neon blue of your game title! */
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.6);
+        }
+
+        .link-container {
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        .link-text {
+            font-size: 40px;
+            font-family: 'Times New Roman', Times, serif;
+            text-decoration: none;
+            font-weight: bold;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 40px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        /* Makes the button glow and grow slightly when you point your mouse at it */
+        .link-text:hover {
+            background: #38bdf8;
+            color: #0f172a;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+            border-color: #38bdf8;
+        }
+    </style>
+
+    <style>
+        .Dashboard-title {
+            font-family: Impact, sans-serif;
+            font-size: 30px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .Dashboard-title:hover {
+            transform: scale(1.3);
+        }
+        .link-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .link-text {
+            font-size: 50px;
+            font-family: 'Times New Roman', Times, serif;
+            text-decoration: underline;
+            font-weight: bold;
+            color: #007bff; /* Gives the link a standard blue color */
+        }
+        .quarter-bottom-left {
+            width: 100px;
+            height: 100px;
+            background-color: #3498db;
+            border-radius: 0 0 0 100%;
+            position: fixed;
+            top: 0;
+            right: 0;
+        }
+        .quarter-top-left {
+            width: 100px;
+            height: 100px;
+            background-color: #3498db;
+            border-radius: 100% 0 0 0;
+            position: fixed;
+            bottom: 0;
+            right: 0;
+        }
+        .quarter-bottom-right {
+            width: 100px;
+            height: 100px;
+            background-color: #3498db;
+            border-radius: 0 0 100% 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        .quarter-top-right {
+            width: 100px;
+            height: 100px;
+            background-color: #3498db;
+            border-radius: 0 100% 0 0;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+        }
+        .quarter-bottom-left:hover {
+            transform: scale(1.1);
+        }
+        .quarter-top-left:hover {
+            transform: scale(1.1);
+        }
+        .quarter-bottom-right:hover {
+            transform: scale(1.1);
+        }
+        .quarter-top-right {
+            transform: scale(1.1);
+        }
+
+    </style>
+</head>
+<body>
+    <div 
+      class="quarter-bottom-left">
+    </div>
+    <div 
+      class="quarter-top-left">
+    </div>
+    <div 
+      class="quarter-bottom-right">
+    </div>
+    <div 
+      class="quarter-top-right">
+    </div>
+    <div>
+    </div>
+    <a href="">
+    <h1 class="Dashboard-title">UGames Dashboard</h1>
+    
+    <div class="link-container">
+        <!-- FIXED: Changed href from /rivals to /rivalsgame to match your app.py -->
+        <a href="/rivalsgame" class="link-text">Two Player Rivals</a>
+        <a href="/sumo" class="link-text">2 Player Sumo</a>
+        <a href="/brawlstars" class="link-text">Brawlstars</a>
+        <a href="/clashroyale" class="link-text">Clash Royale</a>
+        <a href="/chess" class="link-text">Two-Player Chess</a>
+        <a href="/dontblink" class="link-text">Don't Blink</a>
+        <a href="/bloxfruits" class="link-text">Bloxfruits</a>
+        <a href="/ncf" class="link-text">Neon Cyber Duel Two Player</a>
+        <a href="/wordle" class="link-text">Wordle</a>
+        <a href="/aiscrolling" class="link-text">Mindless Scrolling</a>
+        <a href="/credits" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #333; color: #fff; padding: 10px 20px; border-radius: 5px; text-decoration: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">Credits</a>  
+    </div>
+</body>
+</html>

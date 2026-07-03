@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two-Player HTML Chess</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2f3136;
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { margin-bottom: 5px; }
+        #status {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #f6f6f7;
+        }
+        #board {
+            display: grid;
+            grid-template-columns: repeat(8, 70px);
+            grid-template-rows: repeat(8, 70px);
+            border: 4px solid #1e1f22;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+        }
+        .cell {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        .light { background-color: #eedcbf; }
+        .dark { background-color: #b58863; }
+        .selected { background-color: #7b61ff !important; }
+        .highlight::after {
+            content: '';
+            width: 24px;
+            height: 24px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 50%;
+            position: absolute;
+            z-index: 1;
+        }
+        .highlight.has-piece::after {
+            width: 64px;
+            height: 64px;
+            background-color: transparent;
+            border: 4px solid rgba(214, 40, 40, 0.7);
+            border-radius: 50%;
+        }
+        .cell span { position: relative; z-index: 2; }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+
+    <h1>Chess</h1>
+    <div id="status">White's Turn</div>
+    <div id="board"></div>
+
+    <script>
+        const pieces = {
+            'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟',
+            'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙'
+        };
+
+        let boardState = [
+            ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
+            ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+            ['',  '',  '',  '',  '',  '',  '',  ''],
+            ['',  '',  '',  '',  '',  '',  '',  ''],
+            ['',  '',  '',  '',  '',  '',  '',  ''],
+            ['',  '',  '',  '',  '',  '',  '',  ''],
+            ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+            ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
+        ];
+
+        let turn = 'W';
+        let selectedPiece = null;
+        let legalMoves = [];
+
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+
+        function createBoard() {
+            boardElement.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell', (r + c) % 2 === 0 ? 'light' : 'dark');
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+
+                    const piece = boardState[r][c];
+                    if (piece) {
+                        const span = document.createElement('span');
+                        span.textContent = pieces[piece];
+                        cell.appendChild(span);
+                    }
+
+                    cell.addEventListener('click', () => handleCellClick(r, c));
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            const piece = boardState[r][c];
+            const isWhitePiece = piece && piece === piece.toUpperCase();
+            const isBlackPiece = piece && piece === piece.toLowerCase();
+            
+            if (legalMoves.some(m => m.r === r && m.c === c)) {
+                movePiece(selectedPiece.r, selectedPiece.c, r, c);
+                selectedPiece = null;
+                legalMoves = [];
+                updateBoardVisuals();
+                return;
+            }
+
+            if ((turn === 'W' && isWhitePiece) || (turn === 'B' && isBlackPiece)) {
+                selectedPiece = { r, c };
+                legalMoves = calculateLegalMoves(r, c, piece);
+                updateBoardVisuals();
+            } else {
+                selectedPiece = null;
+                legalMoves = [];
+                updateBoardVisuals();
+            }
+        }
+
+        function movePiece(fromR, fromC, toR, toC) {
+            boardState[toR][toC] = boardState[fromR][fromC];
+            boardState[fromR][fromC] = '';
+            turn = turn === 'W' ? 'B' : 'W';
+            statusElement.textContent = turn === 'W' ? "White's Turn" : "Black's Turn";
+        }
+
+        function updateBoardVisuals() {
+            const cells = boardElement.children;
+            for (let i = 0; i < cells.length; i++) {
+                const cell = cells[i];
+                const r = parseInt(cell.dataset.row);
+                const c = parseInt(cell.dataset.col);
+
+                cell.classList.remove('selected', 'highlight', 'has-piece');
+                cell.innerHTML = '';
+                
+                const piece = boardState[r][c];
+                if (piece) {
+                    const span = document.createElement('span');
+                    span.textContent = pieces[piece];
+                    cell.appendChild(span);
+                }
+
+                if (selectedPiece && selectedPiece.r === r && selectedPiece.c === c) {
+                    cell.classList.add('selected');
+                }
+
+                if (legalMoves.some(m => m.r === r && m.c === c)) {
+                    cell.classList.add('highlight');
+                    if (piece) cell.classList.add('has-piece');
+                }
+            }
+        }
+
+        function calculateLegalMoves(r, c, piece) {
+            let moves = [];
+            const isWhite = piece === piece.toUpperCase();
+            const type = piece.toLowerCase();
+
+            const rookDirs = [[1,0], [-1,0], [0,1], [0,-1]];
+            const bishopDirs = [[1,1], [1,-1], [-1,1], [-1,-1]];
+            const knightDirs = [[2,1], [2,-1], [-2,1], [-2,-1], [1,2], [1,-2], [-1,2], [-1,-2]];
+
+            switch (type) {
+                case 'p':
+                    const dir = isWhite ? -1 : 1;
+                    const startRow = isWhite ? 6 : 1;
+
+                    if (isValid(r + dir, c) && !boardState[r + dir][c]) {
+                        moves.push({r: r + dir, c: c});
+                        if (r === startRow && !boardState[r + 2 * dir][c]) {
+                            moves.push({r: r + 2 * dir, c: c});
+                        }
+                    }
+                    const caps = [[dir, -1], [dir, 1]];
+                    caps.forEach(([dr, dc]) => {
+                        if (isValid(r + dr, c + dc)) {
+                            const target = boardState[r + dr][c + dc];
+                            if (target && isEnemy(target, isWhite)) {
+                                moves.push({r: r + dr, c: c + dc});
+                            }
+                        }
+                    });
+                    break;
+
+                case 'r':
+                    rookDirs.forEach(([dr, dc]) => addSlidingMoves(moves, r, c, dr, dc, isWhite));
+                    break;
+
+                case 'b':
+                    bishopDirs.forEach(([dr, dc]) => addSlidingMoves(moves, r, c, dr, dc, isWhite));
+                    break;
+
+                case 'q':
+                    [...rookDirs, ...bishopDirs].forEach(([dr, dc]) => addSlidingMoves(moves, r, c, dr, dc, isWhite));
+                    break;
+
+                case 'k':
+                    [...rookDirs, ...bishopDirs].forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        if (isValid(nr, nc)) {
+                            const target = boardState[nr][nc];
+                            if (!target || isEnemy(target, isWhite)) moves.push({r: nr, c: nc});
+                        }
+                    });
+                    break;
+
+                case 'n':
+                    knightDirs.forEach(([dr, dc]) => {
+                        let nr = r + dr, nc = c + dc;
+                        if (isValid(nr, nc)) {
+                            const target = boardState[nr][nc];
+                            if (!target || isEnemy(target, isWhite)) moves.push({r: nr, c: nc});
+                        }
+                    });
+                    break;
+            }
+            return moves;
+        }
+
+        function addSlidingMoves(moves, r, c, dr, dc, isWhite) {
+            let nr = r + dr;
+            let nc = c + dc;
+            while (isValid(nr, nc)) {
+                const target = boardState[nr][nc];
+                if (!target) {
+                    moves.push({r: nr, c: nc});
+                } else {
+                    if (isEnemy(target, isWhite)) moves.push({r: nr, c: nc});
+                    break;
+                }
+                nr += dr;
+                nc += dc;
+            }
+        }
+
+        function isValid(r, c) {
+            return r >= 0 && r < 8 && c >= 0 && c < 8;
+        }
+
+        function isEnemy(piece, isWhite) {
+            const isTargetWhite = piece === piece.toUpperCase();
+            return isWhite !== isTargetWhite;
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>

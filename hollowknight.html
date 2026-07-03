@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HK Mini Mod - Endless Arcade</title>
+    <style>
+        body { margin: 0; background: #05070a; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; overflow: hidden; font-family: monospace; color: #fff; }
+        canvas { border: 4px solid #141b29; background: #090d14; }
+        #u { position: absolute; top: 20px; left: 20px; font-size: 18px; text-shadow: 0 2px #000; pointer-events: none; }
+        #m { position: absolute; font-size: 32px; text-align: center; text-shadow: 0 4px #000; font-weight: bold; z-index: 99; pointer-events: none; }
+        #c-p { margin-top: 15px; color: #8a9fc4; font-size: 14px; text-align: center; line-height: 1.6; background: rgba(20, 27, 41, 0.5); padding: 10px 20px; border-radius: 6px; border: 1px solid #141b29; }
+        .k-c { background: #1e293b; color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: bold; border-bottom: 2px solid #0ea5e9; }
+        .b-l { position: absolute; top: 20px; right: 20px; color: #94a3b8; text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: color 0.2s ease; z-index: 100; }
+        .b-l:hover { color: #38bdf8; }
+    </style>
+</head>
+<body>
+    
+    <div id="u">WAVE / LEVEL: <span id="lv">1</span> | HP: <span id="h">❤❤❤❤❤</span> | SOUL: <span id="s">0</span>%</div>
+    <div id="m"></div>
+    <canvas id="g" width="800" height="400"></canvas>
+    <div id="c-p">Move: <span class="k-c">← / →</span> | Jump: <span class="k-c">Space</span> or <span class="k-c">↑</span> | Attack: <span class="k-c">X</span> | Dash: <span class="k-c">Left Shift</span></div>
+
+<script>
+const c = document.getElementById('g'), x = c.getContext('2d'), hE = document.getElementById('h'), sE = document.getElementById('s'), mE = document.getElementById('m'), lvE = document.getElementById('lv');
+let cam = 0, shk = 0, pts = [], gO = 0, vC = 0, k = {};
+let currentLevel = 1, levelTransitionTimer = 0;
+let p = { x: 100, y: 305, w: 20, h: 35, vx: 0, vy: 0, d: 1, dt: 0, dc: 0, at: 0, ad: 's', i: 0, hp: 5, sl: 0 };
+let b = { x: 2000, y: 280, w: 40, h: 60, vx: 0, vy: 0, hp: 30, m: 30, s: 'd', t: 60, d: -1 };
+let en = [];
+
+function generateEndlessLevel(lvl) {
+    levelTransitionTimer = 120;
+    p.x = 100; p.y = 305; p.vx = 0; p.vy = 0;
+    
+    // Randomize colors for visual variance across endless depths
+    const randomColors = ['#de66ff', '#ff3333', '#33ff57', '#33bfff', '#ffaa33', '#e5ff33'];
+    
+    // Scale count: Spawns 2 to 5 random enemies based on mathematical curve
+    let enemyCount = Math.floor(Math.random() * 4) + 2; 
+    en = [];
+    
+    for (let i = 0; i < enemyCount; i++) {
+        let spawnX = 350 + (i * 280) + (Math.random() * 80);
+        let moveSpeed = (Math.random() * 1.5 + 1.2) * (1 + (lvl * 0.15));
+        let randomHp = Math.floor(Math.random() * 3) + Math.floor(lvl * 1.2);
+        let col = randomColors[Math.floor(Math.random() * randomColors.length)];
+        
+        en.push({
+            x: spawnX, y: 315, w: 24, h: 25,
+            vx: Math.random() > 0.5 ? moveSpeed : -moveSpeed,
+            hp: Math.max(2, randomHp),
+            mn: spawnX - 150, mx: spawnX + 150,
+            c: col
+        });
+    }
+
+    // Boss scales up infinitely and activates from level 3 onwards
+    if (lvl >= 3) {
+        let scaledBossHp = 20 + (lvl * 8);
+        b.hp = scaledBossHp;
+        b.m = scaledBossHp;
+        b.s = 'i'; b.t = 40; b.x = 2000; b.y = 280;
+    } else {
+        b.s = 'd'; b.hp = 0; // Boss stays inactive for waves 1 and 2
+    }
+}
+
+function nextLevel() {
+    currentLevel++;
+    lvE.innerText = currentLevel;
+    generateEndlessLevel(currentLevel);
+}
+
+window.onkeydown = e => {
+    k[e.code] = 1;
+    if ((e.code === 'KeyR' || e.code === 'KeyX' || e.code === 'Space') && (gO || vC)) {
+        location.reload();
+    }
+    if (!gO && !vC && levelTransitionTimer <= 0) {
+        if (e.code === 'KeyX') atk();
+        if (e.code === 'ShiftLeft') dsh();
+    }
+};
+window.onkeyup = e => k[e.code] = 0;
+
+function pt(x, y, c, n = 5) {
+    for (let i = 0; i < n; i++) pts.push({ x, y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, s: Math.random() * 4 + 2, c, a: 1 });
+}
+
+function hitEnemy(e, dmg, isB) {
+    if (e.hp <= 0) return;
+    e.hp -= dmg; shk = isB ? 12 : 6;
+    pt(e.x + e.w / 2, e.y + e.h / 2, isB ? '#f93' : '#fff', 6);
+    if (isB && e.hp <= 0) { vC = 1; pt(e.x + 20, e.y + 30, '#f70', 40); }
+}
+
+function atk() {
+    if (p.at > 0) return;
+    p.at = 12; p.ad = k['ArrowDown'] && p.y < 305 ? 'd' : 's';
+    let bx = p.ad === 's' ? (p.d === 1 ? { x: p.x + p.w, y: p.y - 5, w: 55, h: 40 } : { x: p.x - 55, y: p.y - 5, w: 55, h: 40 }) : { x: p.x - 15, y: p.y + p.h, w: p.w + 30, h: 45 };
+    const h = (e, isB) => {
+        if (e.hp <= 0) return;
+        if (bx.x + bx.w > e.x && bx.x < e.x + e.w && bx.y + bx.h > e.y && bx.y < e.y + e.h) {
+            p.sl = Math.min(100, p.sl + 15); hitEnemy(e, 1, isB);
+            if (p.ad === 'd') p.vy = -12; else p.vx = -p.d * 5;
+        }
+    };
+    en.forEach(e => h(e, 0));
+    if (b.s !== 'd' && b.hp > 0) h(b, 1);
+}
+
+function dsh() {
+    if (p.dc > 0 || p.sl < 10) return;
+    p.dt = 10; p.dc = 35; p.sl -= 10; p.vy = 0; p.phased = [];
+}
+
+function update() {
+    if (gO || vC) return;
+    if (levelTransitionTimer > 0) { levelTransitionTimer--; return; }
+
+    let activeEnemies = en.filter(e => e.hp > 0).length;
+    let bossAlive = (b.s !== 'd' && b.hp > 0);
+    
+    // Wave clearing trigger checks
+    if (activeEnemies === 0 && !bossAlive) { nextLevel(); return; }
+
+    if (p.dt > 0) {
+        p.vx = p.d * 15; p.dt--; pt(p.x + 10, p.y + 15, 'rgba(255,255,255,0.3)', 2);
+        const ph = (e, isB) => {
+            if (e.hp <= 0 || p.phased.includes(e)) return;
+            if (p.x + p.w > e.x && p.x < e.x + e.w && p.y + p.h > e.y && p.y < e.y + e.h) { p.phased.push(e); hitEnemy(e, 1, isB); p.sl = Math.min(100, p.sl + 5); }
+        };
+        en.forEach(e => ph(e, 0));
+        if (b.s !== 'd' && b.hp > 0) ph(b, 1);
+    } else {
+        if (k['ArrowLeft']) { p.vx = -4; p.d = -1; } else if (k['ArrowRight']) { p.vx = 4; p.d = 1; } else { p.vx *= 0.65; }
+        if ((k['ArrowUp'] || k['Space']) && p.y >= 305) p.vy = -12;
+        p.vy += 0.65;
+    }
+    if (p.dc > 0) p.dc--; if (p.at > 0) p.at--; if (p.i > 0) p.i--;
+    p.x = Math.max(20, Math.min(2360, p.x + p.vx)); p.y = Math.min(305, p.y + p.vy); cam = Math.max(0, Math.min(1600, p.x - 300));
+    
+    en.forEach(e => {
+        if (e.hp <= 0) return; e.x += e.vx; if (e.x < e.mn || e.x + e.w > e.mx) e.vx *= -1;
+        if (p.x + p.w > e.x && p.x < e.x + e.w && p.y + p.h > e.y && p.y < e.y + e.h && p.i <= 0 && p.dt <= 0) {
+            p.hp--; p.i = 45; p.vx = p.x < e.x ? -6 : 6; p.vy = -3; shk = 10; pt(p.x + 10, p.y + 15, '#a00', 8); if (p.hp <= 0) gO = 1;
+        }
+    });
+
+    if (b.s !== 'd' && b.hp > 0) {
+        if (b.s === 'd' && p.x > 1650) { b.s = 'i'; b.t = 40; }
+        b.t--; if (b.t <= 0) { b.s = Math.random() > 0.4 ? 'c' : 'j'; b.t = b.s === 'j' ? 45 : 70; b.d = p.x < b.x ? -1 : 1; }
+        if (b.s === 'c') b.vx = b.d * (5.5 + currentLevel * 0.3); else if (b.s === 'j') { if (b.t === 44) b.vy = -13; b.vx = b.d * 3.5; } else b.vx = 0;
+        b.vy += 0.55; b.x = Math.max(1550, Math.min(2340, b.x + b.vx)); b.y = Math.min(280, b.y + b.vy); if (b.y >= 280 && b.s === 'j') b.s = 'i';
+        if (p.x + p.w > b.x && p.x < b.x + b.w && p.y + p.h > b.y && p.y < b.y + b.h && p.i <= 0 && b.hp > 0 && p.dt <= 0) {
+            p.hp--; p.i = 45; p.vx = p.x < b.x ? -9 : 9; p.vy = -4; shk = 18; pt(p.x + 10, p.y + 15, '#a00', 12); if (p.hp <= 0) gO = 1;
+        }
+    }
+    for (let i = pts.length - 1; i >= 0; i--) { pts[i].x += pts[i].vx; pts[i].y += pts[i].vy; pts[i].a -= 0.025; if (pts[i].a <= 0) pts.splice(i, 1); }
+}
+
+function draw() {
+    hE.innerText = "❤".repeat(Math.max(0, p.hp)); sE.innerText = Math.floor(p.sl);
+    if (gO || vC) { mE.innerHTML = vC ? "夢 ABSOLUTE VICTORY<br><span style='font-size:16px'>Endless Loop Completed!</span><br><span style='font-size:14px;color:#aaa'>Press X, Space, or R to return to home</span>" : "DEATH<br><span style='font-size:16px'>Press X, Space, or R to restart</span>"; } 
+    else if (levelTransitionTimer > 0) { mE.innerHTML = "WAVE ENTERING...<br><span style='font-size:16px;color:#38bdf8'>Preparing Level " + currentLevel + " Spawns</span>"; }
+    else { mE.innerHTML = ""; }
+    
+    x.save(); if (shk > 0) { x.translate((Math.random() - 0.5) * shk, (Math.random() - 0.5) * shk); shk *= 0.88; }
+    x.clearRect(0, 0, 800, 400); x.translate(-cam, 0); x.fillStyle = '#10141d'; x.fillRect(0, 340, 2400, 60); x.fillStyle = '#1a2233'; x.fillRect(0, 0, 20, 400); x.fillRect(2380, 0, 20, 400); x.fillStyle = '#0b0f17';
+    for (let i = 200; i < 2400; i += 400) x.fillRect(i, 80, 40, 260);
+    x.fillStyle = '#1c2536'; x.fillRect(1520, 120, 15, 220);
+    
+    en.forEach(e => { if (e.hp > 0) { x.fillStyle = e.c; x.fillRect(e.x, e.y, e.w, e.h); x.fillStyle = '#f30'; x.fillRect(e.x + 4, e.y + 8, 3, 3); x.fillRect(e.x + 14, e.y + 8, 3, 3); } });
+    
+    if (b.hp > 0 && b.s !== 'd') { x.fillStyle = b.s === 'c' ? '#f93' : '#bcd'; x.fillRect(b.x, b.y, b.w, b.h); x.fillStyle = '#0a0d14'; x.fillRect(b.x + 20 - (b.d * 10) - 5, b.y + 15, 10, 14); x.fillStyle = '#1a1a1a'; x.fillRect(b.x - 10, b.y - 15, b.w + 20, 5); x.fillStyle = '#f40'; x.fillRect(b.x - 10, b.y - 15, (b.w + 20) * (b.hp / b.m), 5); }
+    if (p.dt <= 0 && p.i % 4 < 2) { x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x + 10, p.y + 12, 10, 0, Math.PI * 2); x.fill(); x.fillRect(p.x, p.y, 4, 8); x.fillRect(p.x + 16, p.y, 4, 8); x.fillStyle = '#202736'; x.fillRect(p.x + 2, p.y + 12, p.w - 4, p.h - 12); x.fillStyle = '#000'; x.fillRect(p.x + 4 + (p.d * 2), p.y + 10, 4, 6); x.fillRect(p.x + 12 + (p.d * 2), p.y + 10, 4, 6); }
+    if (p.at > 0) {x.fillStyle = '#eef5ff'; x.shadowBlur = 10; x.shadowColor = '#7aa5ff'; x.beginPath();
+    if (p.ad === 's') { let sX = p.d === 1 ? p.x + p.w : p.x, hX = p.d === 1 ? sX + 55 : sX - 55; x.moveTo(sX, p.y + 10); x.lineTo(hX, p.y + 15); x.lineTo(sX, p.y + 20); } 
+    else { x.moveTo(p.x - 5, p.y + p.h); x.lineTo(p.x + 10, p.y + p.h + 45); x.lineTo(p.x + 25, p.y + p.h); }x.fill(); 
+    x.shadowBlur = 0;}
+    pts.forEach(t => { x.save(); 
+    x.fillStyle = t.c; x.globalAlpha = Math.max(0, t.a); x.fillRect(t.x, t.y, t.s, t.s); x.restore(); });
+     x.restore();
+    }
+    function loop() { update(); draw(); requestAnimationFrame(loop); }generateEndlessLevel(currentLevel);loop();

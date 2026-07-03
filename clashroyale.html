@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clash Royale Mini</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial', sans-serif; user-select: none; }
+        body { background: #1a1a1a; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        #game-container { width: 400px; height: 750px; background: #356521; border: 6px solid #4a4a4a; border-radius: 12px; display: flex; flex-direction: column; relative: position; overflow: hidden; }
+        
+        /* Battlefield */
+        #battlefield { flex: 1; position: relative; background: linear-gradient(#4c8c35, #5c9c45); border-bottom: 4px solid #234314; overflow: hidden; }
+        #river { position: absolute; top: calc(50% - 15px); width: 100%; height: 30px; background: #2b70c9; border-top: 2px solid #1a4d91; border-bottom: 2px solid #1a4d91; }
+        .bridge { position: absolute; width: 50px; height: 34px; background: #8a6f4e; top: calc(50% - 17px); border-radius: 4px; border: 2px solid #54412c; }
+        #bridge-left { left: 60px; }
+        #bridge-right { right: 60px; }
+
+        /* Towers */
+        .tower { position: absolute; width: 46px; height: 46px; background-size: cover; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-weight: bold; font-size: 11px; z-index: 10; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .hp-bar { width: 40px; height: 6px; background: #333; border: 1px solid #000; position: absolute; top: -10px; border-radius: 3px; overflow: hidden; }
+        .hp-fill { height: 100%; width: 100%; transition: width 0.1s; }
+        .player-tower .hp-fill { background: #2b70c9; }
+        .npc-tower .hp-fill { background: #c92b2b; }
+        
+        .king-tower { width: 56px; height: 56px; }
+        #player-king { bottom: 20px; left: 172px; background: #3a76a9; border: 3px solid #1a4d91; }
+        #player-princess-l { bottom: 80px; left: 60px; background: #4a86b9; border: 2px solid #1a4d91; }
+        #player-princess-r { bottom: 80px; right: 60px; background: #4a86b9; border: 2px solid #1a4d91; }
+        #npc-king { top: 20px; left: 172px; background: #a93a3a; border: 3px solid #911a1a; }
+        #npc-princess-l { top: 80px; left: 60px; background: #b94a4a; border: 2px solid #911a1a; }
+        #npc-princess-r { top: 80px; right: 60px; background: #b94a4a; border: 2px solid #911a1a; }
+
+        /* Troops */
+        .troop { position: absolute; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; z-index: 5; transition: top 0.1s linear, left 0.1s linear; box-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+        .troop-hp { width: 24px; height: 4px; background: #333; position: absolute; top: -6px; border-radius: 2px; overflow: hidden; }
+        .troop-hp-fill { height: 100%; width: 100%; background: #4caf50; }
+        .player-team { border: 2px solid #2b70c9; background: #4a86b9; }
+        .npc-team { border: 2px solid #c92b2b; background: #b94a4a; }
+
+        /* Projectiles */
+        .projectile { position: absolute; width: 6px; height: 6px; background: #fff; border-radius: 50%; z-index: 6; box-shadow: 0 0 4px #fff; }
+
+        /* UI Dashboard */
+        #ui-panel { height: 160px; background: #2c2c2c; display: flex; flex-direction: column; padding: 8px; border-top: 4px solid #111; z-index: 20; }
+        #elixir-section { display: flex; align-items: center; margin-bottom: 8px; }
+        #elixir-bar-container { flex: 1; height: 16px; background: #444; border-radius: 8px; border: 2px solid #111; overflow: hidden; position: relative; }
+        #elixir-fill { height: 100%; width: 50%; background: linear-gradient(to right, #d63384, #f107a3); transition: width 0.1s linear; }
+        #elixir-text { position: absolute; width: 100%; text-align: center; font-size: 11px; font-weight: bold; line-height: 12px; text-shadow: 1px 1px 2px #000; }
+        #elixir-count { width: 30px; font-weight: bold; color: #ff66cc; text-align: right; margin-left: 8px; font-size: 18px; }
+
+        /* Card Hand */
+        #hand { display: flex; justify-content: space-between; gap: 4px; flex: 1; }
+        .card { flex: 1; background: #444; border: 2px solid #666; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 2px; cursor: pointer; position: relative; max-width: 85px; height: 100px;}
+        .card:hover { transform: translateY(-4px); border-color: #ffcc00; }
+        .card.selected { border-color: #00ffcc; background: #335555; transform: translateY(-6px); }
+        .card-name { font-size: 11px; font-weight: bold; text-align: center; pointer-events: none; }
+        .card-emoji { font-size: 24px; margin: 2px 0; pointer-events: none; }
+        .card-elixir { background: #d63384; font-size: 11px; font-weight: bold; padding: 1px 5px; border-radius: 10px; pointer-events: none; }
+        .card.disabled { opacity: 0.5; cursor: not-allowed; transform: none; border-color: #666; }
+
+        /* Screens */
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; padding: 20px; text-align: center; }
+        .screen h1 { font-size: 36px; margin-bottom: 10px; color: #ffcc00; text-shadow: 2px 2px 4px #000; }
+        .screen p { font-size: 16px; margin-bottom: 20px; color: #ccc; }
+        .btn { background: #4caf50; color: white; border: none; padding: 12px 30px; font-size: 18px; font-weight: bold; border-radius: 6px; cursor: pointer; box-shadow: 0 4px #2e7d32; transition: all 0.1s; }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+
+    <div id="game-container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen">
+            <h1>CLASH ROYALE</h1>
+            <p>Mini HTML Edition</p>
+            <p style="font-size:13px; max-width:280px; margin-bottom:30px;">Select a card from your hand, then click on your side of the battlefield to deploy. Destroy the enemy King Tower to win!</p>
+            <button class="btn" onclick="startGame()">BATTLE</button>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="screen hidden">
+            <h1 id="end-title">VICTORY</h1>
+            <p id="end-desc">You destroyed the enemy lines!</p>
+            <button class="btn" onclick="restartGame()">PLAY AGAIN</button>
+        </div>
+
+        <!-- Battlefield Grid -->
+        <div id="battlefield">
+            <!-- River & Bridges -->
+            <div id="river"></div>
+            <div id="bridge-left" class="bridge"></div>
+            <div id="bridge-right" class="bridge"></div>
+
+            <!-- NPC Towers -->
+            <div id="npc-king" class="tower king-tower npc-tower" data-hp="3000" data-max-hp="3000" data-x="185" data-y="30">👑<div class="hp-bar"><div class="hp-fill"></div></div></div>
+            <div id="npc-princess-l" class="tower npc-tower" data-hp="2000" data-max-hp="2000" data-x="70" data-y="90">🏰<div class="hp-bar"><div class="hp-fill"></div></div></div>
+            <div id="npc-princess-r" class="tower npc-tower" data-hp="2000" data-max-hp="2000" data-x="290" data-y="90">🏰<div class="hp-bar"><div class="hp-fill"></div></div></div>
+
+            <!-- Player Towers -->
+            <div id="player-king" class="tower king-tower player-tower" data-hp="3000" data-max-hp="3000" data-x="185" data-y="500">👑<div class="hp-bar"><div class="hp-fill"></div></div></div>
+            <div id="player-princess-l" class="tower player-tower" data-hp="2000" data-max-hp="2000" data-x="70" data-y="420">🏰<div class="hp-bar"><div class="hp-fill"></div></div></div>
+            <div id="player-princess-r" class="tower player-tower" data-hp="2000" data-max-hp="2000" data-x="290" data-y="420">🏰<div class="hp-bar"><div class="hp-fill"></div></div></div>
+        </div>
+
+        <!-- Dashboard / Controls -->
+        <div id="ui-panel">
+            <div id="elixir-section">
+                <div id="elixir-bar-container">
+                    <div id="elixir-fill"></div>
+                    <div id="elixir-text">ELIXIR</div>
+                </div>
+                <div id="elixir-count">5</div>
+            </div>
+            
+            <div id="hand">
+                <!-- Cards injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Card Data Blueprints
+        const CARD_TYPES = {
+            knight: { name: 'Knight', cost: 3, hp: 600, dmg: 70, speed: 2, range: 20, emoji: '⚔️', type: 'melee' },
+            archer: { name: 'Archers', cost: 3, hp: 250, dmg: 45, speed: 2.5, range: 120, emoji: '🏹', type: 'ranged' },
+            giant: { name: 'Giant', cost: 5, hp: 1600, dmg: 110, speed: 1, range: 25, emoji: '🧔', type: 'building-target' },
+            hog: { name: 'Hog Rider', cost: 4, hp: 800, dmg: 140, speed: 4, range: 25, emoji: '🐗', type: 'building-target' },
+            baby_dragon: { name: 'Baby Drag', cost: 4, hp: 550, dmg: 60, speed: 3, range: 80, emoji: '🐲', type: 'ranged' }
+        };
+
+        const CARD_POOL = ['knight', 'archer', 'giant', 'hog', 'baby_dragon'];
+
+        // Game State Variables
+        let elixir = 5;
+        const maxElixir = 10;
+        let playerHand = [];
+        let selectedCardIndex = null;
+        let troops = [];
+        let projectiles = [];
+        let gameActive = false;
+        let gameLoopInterval, elixirInterval, npcInterval;
+        let idCounter = 0;
+
+        const battlefield = document.getElementById('battlefield');
+        const elixirFill = document.getElementById('elixir-fill');
+        const elixirCount = document.getElementById('elixir-count');
+        const handContainer = document.getElementById('hand');
+
+        // Initial Setup on load
+        function initHand() {
+            playerHand = [];
+            for(let i=0; i<4; i++) {
+                const randomCard = CARD_POOL[Math.floor(Math.random() * CARD_POOL.length)];
+                playerHand.push(randomCard);
+            }
+            renderHand();
+        }
+
+        function renderHand() {
+            handContainer.innerHTML = '';
+            playerHand.forEach((cardKey, index) => {
+                const card = CARD_TYPES[cardKey];
+                const cardEl = document.createElement('div');
+                cardEl.className = `card ${elixir < card.cost ? 'disabled' : ''} ${selectedCardIndex === index ? 'selected' : ''}`;
+                cardEl.onclick = () => selectCard(index);
+                cardEl.innerHTML = `
+                    <div class="card-elixir">${card.cost}</div>
+                    <div class="card-emoji">${card.emoji}</div>
+                    <div class="card-name">${card.name}</div>
+                `;
+                handContainer.appendChild(cardEl);
+            });
+        }
+
+        function selectCard(index) {
+            if (!gameActive) return;
+            const card = CARD_TYPES[playerHand[index]];
+            if (elixir >= card.cost) {
+                selectedCardIndex = index;
+                renderHand();
+            }
+        }
+
+        // Deployment
+        battlefield.addEventListener('click', (e) => {
+            if (!gameActive || selectedCardIndex === null) return;
+
+            const rect = battlefield.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Restrict deployment to player's side (bottom half)
+            if (y < rect.height / 2) {
+                return; // Cannot deploy on enemy side basic rule
+            }
+
+            const cardKey = playerHand[selectedCardIndex];
+            const blueprint = CARD_TYPES[cardKey];
+
+            if (elixir >= blueprint.cost) {
+                elixir -= blueprint.cost;
+                spawnTroop(blueprint, x - 13, y - 13, 'player');
+                
+                // Cycle card
+                playerHand[selectedCardIndex] = CARD_POOL[Math.floor(Math.random() * CARD_POOL.length)];
+                selectedCardIndex = null;
+                renderHand();
+                updateElixirUI();
+            }
+        });
+
+        function spawnTroop(blueprint, x, y, team) {
+            const id = 'troop_' + idCounter++;
+            const el = document.createElement('div');
+            el.className = `troop ${team}-team`;
+            el.id = id;
+            el.innerText = blueprint.emoji;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+
+            const hpBar = document.createElement('div');
+            hpBar.className = 'troop-hp';
+            const hpFill = document.createElement('div');
+            hpFill.className = 'troop-hp-fill';
+            hpBar.appendChild(hpFill);
+            el.appendChild(hpBar);
+
+            battlefield.appendChild(el);
+
+            troops.push({
+                id: id,
+                element: el,
+                hpFill: hpFill,
+                team: team,
+                x: x,
+                y: y,
+                hp: blueprint.hp,
+                maxHp: blueprint.hp,
+                dmg: blueprint.dmg,
+                speed: blueprint.speed,
+                range: blueprint.range,
+                type: blueprint.type,
+                lastAttack: 0
+            });
+        }
+
+        // Loop engine mechanics
+        function updateElixirUI() {
+            elixirFill.style.width = (elixir / maxElixir) * 100 + '%';
+            elixirCount.innerText = Math.floor(elixir);
+        }
+
+        function gameTick() {
+            if (!gameActive) return;
+
+            // Active Buildings/Towers parse list
+            const structures = Array.from(document.querySelectorAll('.tower')).map(t => {
+                const rect = t.getBoundingClientRect();
+                const bfRect = battlefield.getBoundingClientRect();
+                return {
+                    id: t.id,
+                    element: t,
+                    team: t.classList.contains('player-tower') ? 'player' : 'npc',
+                    x: parseFloat(t.getAttribute('data-x')),
+                    y: parseFloat(t.getAttribute('data-y')),
+                    isKing: t.classList.contains('king-tower'),
+                    hp: parseInt(t.getAttribute('data-hp')),
+                    range: 130, // Tower defense range
+                    dmg: 50,
+                    lastAttack: t.dataLastAttack || 0
+                };
+            }).filter(s => s.hp > 0);
+
+            // Move & Combat Strategy for Troops
+            troops.forEach(troop => {
+                if (troop.hp <= 0) return;
+
+                let targets = [];
+                if (troop.type === 'building-target') {
+                    // Focus only on structures
+                    targets = structures.filter(s => s.team !== troop.team);
+                } else {
+                    // Standard targets: troops + structures
+                    targets = [...troops.filter(t => t.team !== troop.team && t.hp > 0), ...structures.filter(s => s.team !== troop.team)];
+                }
+
+                if (targets.length === 0) return;
+
+                // Find nearest target
+                let nearest = null;
+                let minDist = 99999;
+                targets.forEach(t => {
+                    let d = Math.hypot(t.x - troop.x, t.y - troop.y);
+                    if (d < minDist) {
+                        minDist = d;
+                        nearest = t;
+                    }
+                });
+
+                if (nearest) {
+                    if (minDist <= troop.range) {
+                        // Combat / Attack Phase
+                        let now = Date.now();
+                        if (now - troop.lastAttack > 1000) { 
+                            troop.lastAttack = now;
+                            if (troop.range > 30) {
+                                createProjectile(troop.x + 10, troop.y + 10, nearest);
+                            } else {
+                                dealDamage(nearest, troop.dmg);
+                            }
+                        }
+                    } else {
+                        // Movement Engine towards target
+                        let dx = nearest.x - troop.x;
+                        let dy = nearest.y - troop.y;
+                        let angle = Math.atan2(dy, dx);
+                        
+                        troop.x += Math.cos(angle) * troop.speed;
+                        troop.y += Math.sin(angle) * troop.speed;
+                        
+                        troop.element.style.left = troop.x + 'px';
+                        troop.element.style.top = troop.y + 'px';
+                    }
+                }
+            });
+
+            // Defensive Towers Action Logic
+            structures.forEach(struct => {
+                let enemies = troops.filter(t => t.team !== struct.team && t.hp > 0);
+                let nearestEnemy = null;
+                let minDist = struct.range;
+
+                enemies.forEach(e => {
+                    let d = Math.hypot(e.x - struct.x, e.y - struct.y);
+                    if (d < minDist) {
+                        minDist = d;
+                        nearestEnemy = e;
+                    }
+                });
+
+                if (nearestEnemy) {
+                    let now = Date.now();
+                    if (!struct.element.dataLastAttack || now - struct.element.dataLastAttack > 1200) {
+                        struct.element.dataLastAttack = now;
+                        createProjectile(struct.x + 20, struct.y + 20, nearestEnemy);
+                    }
+                }
+            });
+
+            // Projectiles Engine Processing
+            updateProjectiles();
+
+            // Cleanup dead units
+            troops = troops.filter(t => {
+                if (t.hp <= 0) {
+                    t.element.remove();
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        function createProjectile(sx, sy, target) {
+            const pEl = document.createElement('div');
+            pEl.className = 'projectile';
+            pEl.style.left = sx + 'px';
+            pEl.style.top = sy + 'px';
+            battlefield.appendChild(pEl);
+
+            projectiles.push({
+                element: pEl,
+                x: sx,
+                y: sy,
+                target: target,
+                speed: 6
+            });
+        }
+
+        function updateProjectiles() {
+            projectiles = projectiles.filter(p => {
+                // Ensure target exists in real-time space
+                let liveTarget = null;
+                if (p.target.id.includes('troop')) {
+                    liveTarget = troops.find(t => t.id === p.target.id && t.hp > 0);
+                } else {
+                    const el = document.getElementById(p.target.id);
+                    if (el && parseInt(el.getAttribute('data-hp')) > 0) {
+                        liveTarget = { id: p.target.id, x: parseFloat(el.getAttribute('data-x')), y: parseFloat(el.getAttribute('data-y')), isStructure: true };
+                    }
+                }
+
+                if (!liveTarget) {
+                    p.element.remove();
+                    return false;
+                }
+
+                let dx = liveTarget.x - p.x;
+                let dy = liveTarget.y - p.y;
+                let dist = Math.hypot(dx, dy);
+
+                if (dist < 10) {
+                    // Hit Target Event reached
+                    if (liveTarget.isStructure) {
+                        dealDamage(document.getElementById(liveTarget.id), 50); // average dynamic damage standard
+                    } else {
+                        dealDamage(liveTarget, 50);
+                    }
+                    p.element.remove();
+                    return false;
+                } else {
+                    let angle = Math.atan2(dy, dx);
+                    p.x += Math.cos(angle) * p.speed;
+                    p.y += Math.sin(angle) * p.speed;
+                    p.element.style.left = p.x + 'px';
+                    p.element.style.top = p.y + 'px';
+                    return true;
+                }
+            });
+        }
+
+        function dealDamage(target, amount) {
+            if (!target) return;
+            
+            if (target.element && target.element.classList.contains('troop')) {
+                // Deal to Troop structure
+                target.hp -= amount;
+                let pct = Math.max(0, (target.hp / target.maxHp) * 100);
+                target.hpFill.style.width = pct + '%';
+            } else {
+                // Deal to Tower object element directly
+                const el = target.element || document.getElementById(target.id);
+                if(!el) return;
+                let hp = parseInt(el.getAttribute('data-hp')) - amount;
+                let maxHp = parseInt(el.getAttribute('data-max-hp'));
+                
+                if (hp <= 0) {
+                    hp = 0;
+                    el.style.opacity = '0.2';
+                    el.setAttribute('data-hp', 0);
+                    checkGameOver();
+                } else {
+                    el.setAttribute('data-hp', hp);
+                }
+                
+                let pct = (hp / maxHp) * 100;
+                el.querySelector('.hp-fill').style.width = pct + '%';
+            }
+        }
+
+        // Simple NPC logic cycle AI
+        function npcAI() {
+            if (!gameActive) return;
+            const npcCards = Object.keys(CARD_TYPES);
+            const choice = npcCards[Math.floor(Math.random() * npcCards.length)];
+            const blueprint = CARD_TYPES[choice];
+
+            // AI coordinates generation (Top Area Arena)
+            const rx = Math.floor(Math.random() * 260) + 60;
+            const ry = Math.floor(Math.random() * 120) + 120;
+
+            spawnTroop(blueprint, rx, ry, 'npc');
+        }
+
+        function checkGameOver() {
+            const playerKingHp = parseInt(document.getElementById('player-king').getAttribute('data-hp'));
+            const npcKingHp = parseInt(document.getElementById('npc-king').getAttribute('data-hp'));
+
+            if (npcKingHp <= 0) {
+                endGame(true);
+            } else if (playerKingHp <= 0) {
+                endGame(false);
+            }
+        }
+
+        // State Manager Controls
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            gameActive = true;
+            initHand();
+
+            // Loops activation
+            gameLoopInterval = setInterval(gameTick, 30);
+            
+            elixirInterval = setInterval(() => {
+                if (elixir < maxElixir) {
+                    elixir = Math.min(maxElixir, elixir + 0.5);
+                    updateElixirUI();
+                    renderHand(); // Dynamic card availability checks updates
+                }
+            }, 500);
+
+            npcInterval = setInterval(npcAI, 4500); // NPC drops every 4.5 seconds
+        }
+
+        function endGame(playerWon) {
+            gameActive = false;
+            clearInterval(gameLoopInterval);
+            clearInterval(elixirInterval);
+            clearInterval(npcInterval);
+
+            const screen = document.getElementById('end-screen');
+            const title = document.getElementById('end-title');
+            const desc = document.getElementById('end-desc');
+
+            if (playerWon) {
+                title.innerText = "VICTORY!";
+                title.style.color = "#ffcc00";
+                desc.innerText = "You crushed the enemy King's defense!";
+            } else {
+                title.innerText = "DEFEAT";
+                title.style.color = "#c92b2b";
+                desc.innerText = "The enemy broke through your towers.";
+            }
+            screen.classList.remove('hidden');
+        }
+
+        function restartGame() {
+            // Clean units out
+            troops.forEach(t => t.element.remove());
+            projectiles.forEach(p => p.element.remove());
+            troops = [];
+            projectiles = [];
+            elixir = 5;
+            selectedCardIndex = null;
+
+            // Reset Towers metrics
+            document.querySelectorAll('.tower').forEach(t => {
+                const max = t.getAttribute('data-max-hp');
+                t.setAttribute('data-hp', max);
+                t.style.opacity = '1';
+                t.querySelector('.hp-fill').style.width = '100%';
+                t.dataLastAttack = 0;
+            });
+
+            document.getElementById('end-screen').classList.add('hidden');
+            startGame();
+        }
+
+        // Boot Init
+        initHand();
+        updateElixirUI();
+    </script>
+</body>
+</html>

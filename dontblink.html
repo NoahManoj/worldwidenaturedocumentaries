@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DON'T BLINK</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #050505;
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: radial-gradient(circle, #151515 0%, #000000 100%);
+            border: 4px solid #333;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Typography & UI */
+        h1 {
+            font-size: 3.5rem;
+            color: #8b0000;
+            text-shadow: 0 0 10px rgba(139, 0, 0, 0.7);
+            margin-bottom: 20px;
+            letter-spacing: 5px;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+
+        .btn {
+            background: #222;
+            color: #cc0000;
+            border: 2px solid #8b0000;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(139, 0, 0, 0.3);
+        }
+
+        .btn:hover {
+            background: #8b0000;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+            transform: scale(1.05);
+        }
+
+        /* Game Elements */
+        #ui-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-shadow: 0 0 5px #000;
+        }
+
+        .meter-container {
+            width: 200px;
+            height: 20px;
+            background: #222;
+            border: 2px solid #555;
+            margin-top: 5px;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+
+        #blink-fill { background: #0088cc; box-shadow: 0 0 10px #0088cc; }
+        #power-fill { background: #00cc44; box-shadow: 0 0 10px #00cc44; }
+
+        /* Room & Monster Graphics */
+        #room {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #monster {
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 350px;
+            transition: all 0.2s ease-in-out;
+            pointer-events: none;
+        }
+
+        /* Procedural Monster Art using SVG */
+        .monster-svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 15px rgba(0,0,0,0.9));
+        }
+
+        /* Flashlight Effect */
+        #flashlight {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle 180px at var(--x, 50%) var(--y, 50%), transparent 100%, rgba(0, 0, 0, 0.98) 100%);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .flashlight-off {
+            background: rgba(0, 0, 0, 0.99) !important;
+        }
+
+        /* Blink Overlay */
+        #blink-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: #000;
+            z-index: 4;
+            pointer-events: none;
+            transition: height 0.15s ease-in-out;
+        }
+
+        #blink-overlay.blinking {
+            height: 100%;
+        }
+
+        /* Jumpscare */
+        #jumpscare {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #jumpscare svg {
+            width: 80%;
+            height: 80%;
+            animation: shake 0.1s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        /* Environmental Details */
+        .static {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0%200%20200%20200'%20xmlns='http://w3.org");
+            z-index: 2;
+            pointer-events: none;
+        }
+        
+        #sub-text {
+            color: #888;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+
+    <div id="game-container">
+        <div class="static"></div>
+        <div id="blink-overlay"></div>
+
+        <!-- UI Elements (HUD) -->
+        <div id="ui-bar" class="hidden">
+            <div>
+                <div>EYE STRAIN (SPACE TO BLINK)</div>
+                <div class="meter-container"><div id="blink-fill" class="meter-fill"></div></div>
+            </div>
+            <div>
+                <div style="text-align: right;">SURVIVED: <span id="score-val">0</span>s</div>
+                <div id="sub-text">Hold SHIFT to recharge generator</div>
+            </div>
+            <div>
+                <div style="text-align: right;">GENERATOR POWER</div>
+                <div class="meter-container"><div id="power-fill" class="meter-fill"></div></div>
+            </div>
+        </div>
+
+        <!-- Main Gameplay Arena -->
+        <div id="room" class="hidden">
+            <div id="flashlight"></div>
+            
+            <div id="monster">
+                <!-- The Weeping Anomaly Shape -->
+                <svg class="monster-svg" viewBox="0 0 100 200">
+                    <path d="M50,30 Q35,60 30,100 L20,190 L80,190 L70,100 Q65,60 50,30 Z" fill="#111" stroke="#222" stroke-width="2"/>
+                    <circle cx="50" cy="45" r="18" fill="#1a1a1a" />
+                    <!-- Long creepy arms -->
+                    <path d="M32,70 Q10,110 25,160" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M68,70 Q90,110 75,160" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Glowing red eyes -->
+                    <circle cx="43" cy="45" r="3" fill="#ff0000" class="monster-eye"/>
+                    <circle cx="57" cy="45" r="3" fill="#ff0000" class="monster-eye"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen">
+            <h1>DON'T BLINK</h1>
+            <p>An anomaly is trapped in the room with you. It can only move when you cannot see it.<br><br>
+               1. Keep your <b>Flashlight</b> pointer pointed directly at it to slow it down.<br>
+               2. Press <b>SPACEBAR</b> to blink before your eyes force themselves shut.<br>
+               3. Hold <b>SHIFT</b> to crank the generator when power gets low, but your flashlight will turn off while cranking!
+            </p>
+            <button class="btn" onclick="startGame()">ENTER THE ROOM</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameover-screen" class="screen hidden">
+            <h1>YOU BLINKED.</h1>
+            <p>The entity caught you in the dark.</p>
+            <h2 style="color: #cc0000; margin-bottom: 30px;">Time Survived: <span id="final-score">0</span> seconds</h2>
+            <button class="btn" onclick="startGame()">TRY AGAIN</button>
+        </div>
+
+        <!-- Jumpscare Canvas Overlay -->
+        <div id="jumpscare" class="hidden">
+            <svg viewBox="0 0 100 100" style="width: 100%; height: 100%;">
+                <rect width="100" height="100" fill="#000"/>
+                <circle cx="50" cy="45" r="35" fill="#0a0a0a"/>
+                <!-- Terrifying giant face -->
+                <path d="M20,65 Q50,95 80,65 Q50,75 20,65" fill="#300" stroke="#ff0000" stroke-width="2"/>
+                <circle cx="35" cy="40" r="12" fill="#ff0000"/>
+                <circle cx="65" cy="40" r="12" fill="#ff0000"/>
+                <circle cx="35" cy="40" r="4" fill="#000"/>
+                <circle cx="65" cy="40" r="4" fill="#000"/>
+                <path d="M15,25 Q35,35 45,30" fill="none" stroke="#ff0000" stroke-width="3"/>
+                <path d="M85,25 Q65,35 55,30" fill="none" stroke="#ff0000" stroke-width="3"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Audio Synthesis Engine (No external assets required!) -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type, duration, freq, volume = 0.1) {
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        function playJumpscareSound() {
+            // Low rumble + high pitch screech combo
+            playSound('sawtooth', 1.5, 60, 0.4);
+            playSound('sawtooth', 1.5, 85, 0.4);
+            for(let i=0; i<5; i++) {
+                setTimeout(() => {
+                    playSound('sawtooth', 0.5, 400 + Math.random()*600, 0.3);
+                }, i * 80);
+            }
+        }
+
+        function playCrankSound() {
+            playSound('triangle', 0.08, 120 + Math.random() * 60, 0.15);
+        }
+
+        function playBlinkSound() {
+            playSound('sine', 0.15, 150, 0.2);
+        }
+    </script>
+
+    <!-- Core Game Loop Logic -->
+    <script>
+        // Game State Variables
+        let gameActive = false;
+        let score = 0;
+        let blinkMeter = 0; // 0 to 100
+        let powerMeter = 100; // 0 to 100
+        
+        let monsterDist = 0; // 0 = far away, 100 = right in front (Dead)
+        let monsterScale = 0.3;
+        let monsterSpeedBase = 5;
+        
+        let mouseX = 400;
+        let mouseY = 300;
+        let isCranking = false;
+        let isBlinking = false;
+
+        // Element Handles
+        const container = document.getElementById('game-container');
+        const flashlight = document.getElementById('flashlight');
+        const monster = document.getElementById('monster');
+        const blinkOverlay = document.getElementById('blink-overlay');
+        const jumpscare = document.getElementById('jumpscare');
+        
+        const startScreen = document.getElementById('start-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const uiBar = document.getElementById('ui-bar');
+        
+        const blinkFill = document.getElementById('blink-fill');
+        const powerFill = document.getElementById('power-fill');
+        const scoreVal = document.getElementById('score-val');
+        const finalScore = document.getElementById('final-score');
+
+        // Capture Mouse / Trackpad positions
+        container.addEventListener('mousemove', (e) => {
+            const rect = container.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+            
+            // Move flashlight layer visual spot
+            flashlight.style.setProperty('--x', mouseX + 'px');
+            flashlight.style.setProperty('--y', mouseY + 'px');
+        });
+
+        // Key Listeners
+        window.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            
+            // Space to Blink
+            if (e.code === 'Space' && !isBlinking) {
+                triggerBlink();
+            }
+            // Shift to Crank Generator
+            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                isCranking = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                isCranking = false;
+            }
+        });
+
+        function triggerBlink() {
+            isBlinking = true;
+            playBlinkSound();
+            blinkOverlay.classList.add('blinking');
+            
+            // Instant reduction of eye fatigue
+            blinkMeter = 0;
+
+            // Animate eyes open again quickly
+            setTimeout(() => {
+                blinkOverlay.classList.remove('blinking');
+                isBlinking = false;
+            }, 250);
+        }
+
+        function startGame() {
+            // Audio context start safety check
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // Reset States
+            score = 0;
+            blinkMeter = 0;
+            powerMeter = 100;
+            monsterDist = 10;
+            isCranking = false;
+            isBlinking = false;
+            gameActive = true;
+
+            // UI Adjustments
+            startScreen.classList.add('hidden');
+            gameoverScreen.classList.add('hidden');
+            jumpscare.classList.add('hidden');
+            uiBar.classList.remove('hidden');
+            document.getElementById('room').classList.remove('hidden');
+
+            // Periodic Score Increments
+            clearInterval(window.scoreInterval);
+            window.scoreInterval = setInterval(() => {
+                if (gameActive) {
+                    score++;
+                    scoreVal.textContent = score;
+                    // Ambience ticks
+                    if(score % 4 === 0) playSound('sine', 0.6, 70 + Math.random()*20, 0.05);
+                }
+            }, 1000);
+
+            // Execute core animation loop frames
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // 1. Manage Generator Power
+            if (isCranking) {
+                powerMeter = Math.min(100, powerMeter + 1.2);
+                flashlight.classList.add('flashlight-off');
+                if(Math.random() < 0.4) playCrankSound();
+            } else {
+                powerMeter = Math.max(0, powerMeter - 0.08 - (score * 0.002)); // drains faster over time
+                if (powerMeter > 0) {
+                    flashlight.classList.remove('flashlight-off');
+                } else {
+                    flashlight.classList.add('flashlight-off');
+                }
+            }
+
+            // 2. Manage Eye Strain (Blink Meter)
+            if (!isBlinking) {
+                blinkMeter += 0.15 + (score * 0.005); // Increases faster as time goes on
+                if (blinkMeter >= 100) {
+                    triggerBlink(); // Forced blink sequence
+                }
+            }
+
+            // Update UI Bars
+            blinkFill.style.width = `${blinkMeter}%`;
+            powerFill.style.width = `${powerMeter}%`;
+
+            // 3. Track Monster Tracking Mechanics
+            const mRect = monster.getBoundingClientRect();
+            const cRect = container.getBoundingClientRect();
+            const monsterCenterX = mRect.left - cRect.left + (mRect.width / 2);
+            const monsterCenterY = mRect.top - cRect.top + (mRect.height / 2);
+
+            // Calculate flashlight gap distance to core center of beast
+            const distToMonster = Math.hypot(mouseX - monsterCenterX, mouseY - monsterCenterY);
+            
+            // Check visibility status
+            const isFlashlightOn = powerMeter > 0 && !isCranking;
+            const isLookingAtMonster = isFlashlightOn && (distToMonster < 150);
+            const canSeeMonster = isLookingAtMonster && !isBlinking;
+
+            if (canSeeMonster) {
+                // Pinched back down or locked steady
+                monsterDist = Math.max(5, monsterDist - 0.1);
+            } else {
+                // Beast moves incredibly fast while unseen!
+                let speedMultiplier = isBlinking ? 2.5 : 1.2;
+                if (!isFlashlightOn) speedMultiplier *= 1.8; // Complete darkness panic speed
+                
+                monsterDist += (0.18 + (score * 0.008)) * speedMultiplier;
+            }
+
+            // 4. Update Rendering of Monster Scale & Jitter
+            if (monsterDist > 0) {
+                monsterScale = 0.2 + (monsterDist / 100) * 2.8;
+                monster.style.transform = `translateX(-50%) scale(${monsterScale})`;
+                
+                // Panic Jitter element shifts close up
+                if(monsterDist > 60) {
+                    const jitter = (Math.random() - 0.5) * (monsterDist - 60) * 0.4;
+                    monster.style.left = `calc(50% + ${jitter}px)`;
+                } else {
+                    monster.style.left = '50%';
+                }
+            }
+
+            // 5. Lost Condition Checks
+            if (monsterDist >= 95) {
+                triggerGameOver();
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function triggerGameOver() {
+            gameActive = false;
+            clearInterval(window.scoreInterval);
+            
+            // Reveal intense jumpscare
+            jumpscare.classList.remove('hidden');
+            playJumpscareSound();
+
+            setTimeout(() => {
+                // Clear UI views into setup screen frames
+                jumpscare.classList.add('hidden');
+                document.getElementById('room').classList.add('hidden');
+                uiBar.classList.add('hidden');
+                
+                finalScore.textContent = score;
+                gameoverScreen.classList.remove('hidden');
+            }, 1800);
+        }
+    </script>
+</body>
+</html>

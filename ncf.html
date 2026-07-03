@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Cyber Duel PvP</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #0d0e15;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.3);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        canvas {
+            background: #141622;
+            display: block;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 16, 25, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 42px;
+            margin-bottom: 10px;
+            color: #00ffcc;
+            text-shadow: 0 0 15px rgba(0, 255, 204, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .controls-hint {
+            display: flex;
+            justify-content: space-around;
+            width: 80%;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+        .player-hint h3 { margin: 0 0 8px 0; }
+        .p1-color { color: #ff3366; text-shadow: 0 0 10px rgba(255, 51, 102, 0.5); }
+        .p2-color { color: #3399ff; text-shadow: 0 0 10px rgba(51, 153, 255, 0.5); }
+        
+        .selection-container {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        .weapon-select {
+            background: #1e2235;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #333;
+            width: 220px;
+            text-align: center;
+        }
+        .weapon-select.p1-select { border-color: #ff3366; }
+        .weapon-select.p2-select { border-color: #3399ff; }
+        
+        select {
+            background: #0d0e15;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 10px;
+            width: 100%;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        select:focus { outline: none; border-color: #00ffcc; }
+
+        button {
+            background: linear-gradient(45deg, #00ffcc, #0099ff);
+            color: #0d0e15;
+            border: none;
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 255, 204, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 255, 204, 0.6);
+        }
+        #game-over-screen { display: none; }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+
+    <div id="game-container">
+        <!-- MENU SCREEN -->
+        <div id="menu-screen" class="screen">
+            <h1>Neon Cyber Duel</h1>
+            
+            <div class="controls-hint">
+                <div class="player-hint">
+                    <h3 class="p1-color">Player 1 (Red)</h3>
+                    <p>Move: <b>W, A, S, D</b></p>
+                    <p>Shoot: <b>Spacebar</b></p>
+                </div>
+                <div class="player-hint">
+                    <h3 class="p2-color">Player 2 (Blue)</h3>
+                    <p>Move: <b>Arrow Keys</b></p>
+                    <p>Shoot: <b>Enter / M</b></p>
+                </div>
+            </div>
+
+            <div class="selection-container">
+                <div class="weapon-select p1-select">
+                    <h3 class="p1-color">P1 Weapon</h3>
+                    <select id="p1-weapon">
+                        <option value="rifle">Laser Rifle (Balanced)</option>
+                        <option value="shotgun">Scatter Shotgun (Burst)</option>
+                        <option value="railgun">Railgun (Slow / High Damage)</option>
+                    </select>
+                </div>
+                <div class="weapon-select p2-select">
+                    <h3 class="p2-color">P2 Weapon</h3>
+                    <select id="p2-weapon">
+                        <option value="rifle">Laser Rifle (Balanced)</option>
+                        <option value="shotgun">Scatter Shotgun (Burst)</option>
+                        <option value="railgun">Railgun (Slow / High Damage)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="startGame()">Fight!</button>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="game-over-screen" class="screen">
+            <h1 id="winner-text">Player 1 Wins!</h1>
+            <button onclick="showMenu()" style="margin-top: 20px;">Play Again</button>
+        </div>
+
+        <!-- GAME CANVAS -->
+        <canvas id="gameCanvas" width="1000" height="600"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game Configuration & State
+        let gameActive = false;
+        const keys = {};
+
+        const WEAPONS = {
+            rifle: { speed: 12, damage: 15, fireRate: 250, size: 4, count: 1, spread: 0 },
+            shotgun: { speed: 10, damage: 10, fireRate: 600, size: 3, count: 5, spread: 0.4 },
+            railgun: { speed: 22, damage: 45, fireRate: 900, size: 8, count: 1, spread: 0 }
+        };
+
+        let p1, p2, bullets, particles, walls, boosters;
+
+        // Map layout elements
+        class Wall {
+            constructor(x, y, w, h) {
+                this.x = x;
+                this.y = y;
+                this.w = w;
+                this.h = h;
+            }
+            draw() {
+                ctx.fillStyle = '#2a2e45';
+                ctx.fillRect(this.x, this.y, this.w, this.h);
+                ctx.strokeStyle = '#00ffcc';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.w, this.h);
+            }
+        }
+
+        class Booster {
+            constructor(x, y, radius) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.pulse = 0;
+            }
+            draw() {
+                this.pulse += 0.1;
+                let currentRadius = this.radius + Math.sin(this.pulse) * 3;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, currentRadius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.2)';
+                ctx.fill();
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                
+                // Inner core
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffff00';
+                ctx.fill();
+            }
+        }
+
+        class Player {
+            constructor(x, y, color, angle, controls) {
+                this.x = x;
+                this.y = y;
+                this.radius = 18;
+                this.color = color;
+                this.angle = angle; // in radians
+                this.baseSpeed = 4;
+                this.speed = 4;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.controls = controls;
+                this.weapon = WEAPONS.rifle;
+                this.lastShot = 0;
+                this.boosterTimer = 0;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                // Booster aura
+                if (this.boosterTimer > 0) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 6, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                // Player Body
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Gun Barrel
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, -5, 25, 10);
+
+                ctx.restore();
+
+                // Health Bar UI above player
+                ctx.fillStyle = '#333';
+                ctx.fillRect(this.x - 25, this.y - 32, 50, 6);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - 25, this.y - 32, (this.health / this.maxHealth) * 50, 6);
+            }
+
+            update() {
+                // Handle Speed Booster expiration
+                if (this.boosterTimer > 0) {
+                    this.boosterTimer--;
+                    this.speed = this.baseSpeed * 1.75;
+                } else {
+                    this.speed = this.baseSpeed;
+                }
+
+                let dx = 0;
+                let dy = 0;
+
+                if (keys[this.controls.up]) dy -= 1;
+                if (keys[this.controls.down]) dy += 1;
+                if (keys[this.controls.left]) dx -= 1;
+                if (keys[this.controls.right]) dx += 1;
+
+                // Update Position with basic wall collision checking
+                if (dx !== 0 || dy !== 0) {
+                    // Normalize vectors for diagonal movement balance
+                    let length = Math.sqrt(dx * dx + dy * dy);
+                    let moveX = (dx / length) * this.speed;
+                    let moveY = (dy / length) * this.speed;
+
+                    // Try moving X
+                    this.x += moveX;
+                    if (checkWallCollision(this) || this.x - this.radius < 0 || this.x + this.radius > canvas.width) {
+                        this.x -= moveX;
+                    }
+
+                    // Try moving Y
+                    this.y += moveY;
+                    if (checkWallCollision(this) || this.y - this.radius < 0 || this.y + this.radius > canvas.height) {
+                        this.y -= moveY;
+                    }
+
+                    // Set facing direction based on movement angle
+                    this.angle = Math.atan2(moveY, moveX);
+                }
+
+                // Fire gun control
+                if (keys[this.controls.shoot]) {
+                    this.shoot();
+                }
+            }
+
+            shoot() {
+                const now = Date.now();
+                if (now - this.lastShot > this.weapon.fireRate) {
+                    for (let i = 0; i < this.weapon.count; i++) {
+                        let finalAngle = this.angle + (Math.random() - 0.5) * this.weapon.spread;
+                        bullets.push({
+                            x: this.x + Math.cos(this.angle) * 25,
+                            y: this.y + Math.sin(this.angle) * 25,
+                            vx: Math.cos(finalAngle) * this.weapon.speed,
+                            vy: Math.sin(finalAngle) * this.weapon.speed,
+                            size: this.weapon.size,
+                            damage: this.weapon.damage,
+                            color: this.color,
+                            owner: this
+                        });
+                    }
+                    this.lastShot = now;
+                    createExplosion(this.x + Math.cos(this.angle) * 25, this.y + Math.sin(this.angle) * 25, this.color, 4);
+                }
+            }
+        }
+
+        // Particle effect generator
+        function createExplosion(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    radius: Math.random() * 3 + 1,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.02,
+                    color: color
+                });
+            }
+        }
+
+        // Collision helper systems
+        function checkWallCollision(circle) {
+            for (let wall of walls) {
+                let closestX = Math.max(wall.x, Math.min(circle.x, wall.x + wall.w));
+                let closestY = Math.max(wall.y, Math.min(circle.y, wall.y + wall.h));
+                let distanceX = circle.x - closestX;
+                let distanceY = circle.y - closestY;
+                let distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
+                if (distanceSquared < (circle.radius * circle.radius)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function checkBulletWallCollision(b) {
+            for (let wall of walls) {
+                if (b.x > wall.x && b.x < wall.x + wall.w && b.y > wall.y && b.y < wall.y + wall.h) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Initialize Map and Game Layout
+        function initGame() {
+            bullets = [];
+            particles = [];
+            
+            // Build the map arena geometry
+            walls = [
+                new Wall(150, 120, 40, 360),
+                new Wall(810, 120, 40, 360),
+                new Wall(400, 100, 200, 40),
+                new Wall(400, 460, 200, 40),
+                new Wall(450, 260, 100, 80)
+            ];
+
+            // Speed booster zones
+            boosters = [
+                new Booster(500, 70, 18),
+                new Booster(500, 530, 18),
+                new Booster(80, 300, 18),
+                new Booster(920, 300, 18)
+            ];
+
+            // Setup players on opposite sides
+            p1 = new Player(80, 120, '#ff3366', 0, {
+                up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', shoot: 'Space'
+            });
+
+            p2 = new Player(920, 480, '#3399ff', Math.PI, {
+                up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', shoot: 'Enter'
+            });
+
+            // Read gun selections from DOM menus
+            p1.weapon = WEAPONS[document.getElementById('p1-weapon').value];
+            p2.weapon = WEAPONS[document.getElementById('p2-weapon').value];
+
+            // Secondary alternative key listener for P2 Shoot (M Key)
+            window.addEventListener('keydown', (e) => {
+                if(e.code === 'KeyM') keys['Enter'] = true;
+            });
+            window.addEventListener('keyup', (e) => {
+                if(e.code === 'KeyM') keys['Enter'] = false;
+            });
+        }
+
+        // Core Game Loops & Processing
+        function update() {
+            if (!gameActive) return;
+
+            p1.update();
+            p2.update();
+
+            // Handle Booster Pickups
+            [p1, p2].forEach(p => {
+                boosters.forEach(b => {
+                    let dist = Math.hypot(p.x - b.x, p.y - b.y);
+                    if (dist < p.radius + b.radius) {
+                        p.boosterTimer = 180; // Boost lasts 3 seconds at 60 FPS
+                    }
+                });
+            });
+
+            // Bullet management logic
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                let b = bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+
+                // Wall Collisions
+                if (checkBulletWallCollision(b) || b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+                    createExplosion(b.x, b.y, b.color, 3);
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // Hit Player 1 Checks
+                if (b.owner !== p1) {
+                    let dist = Math.hypot(b.x - p1.x, b.y - p1.y);
+                    if (dist < p1.radius) {
+                        p1.health -= b.damage;
+                        createExplosion(b.x, b.y, p1.color, 12);
+                        bullets.splice(i, 1);
+                        if (p1.health <= 0) endGame('Player 2 Wins!');
+                        continue;
+                    }
+                }
+
+                // Hit Player 2 Checks
+                if (b.owner !== p2) {
+                    let dist = Math.hypot(b.x - p2.x, b.y - p2.y);
+                    if (dist < p2.radius) {
+                        p2.health -= b.damage;
+                        createExplosion(b.x, b.y, p2.color, 12);
+                        bullets.splice(i, 1);
+                        if (p2.health <= 0) endGame('Player 1 Wins!');
+                        continue;
+                    }
+                }
+            }
+
+            // Particle Updates
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function draw() {
+            // Clear Arena frame
+            ctx.fillStyle = '#141622';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grid Accent Effects
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+            ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
+            for(let j=0; j<canvas.height; j+=40) { ctx.beginPath(); ctx.moveTo(0,j); ctx.lineTo(canvas.width,j); ctx.stroke(); }
+
+            // Draw game components
+            boosters.forEach(b => b.draw());
+            walls.forEach(w => w.draw());
+
+            bullets.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                ctx.fillStyle = b.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = b.color;
+                ctx.fill();
+                ctx.shadowBlur = 0; // reset
+            });
+
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.restore();
+            });
+
+            p1.draw();
+            p2.draw();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            if (gameActive) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Game state menus and controls
+        function startGame() {
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('game-over-screen').style.display = 'none';
+            initGame();
+            gameActive = true;
+            gameLoop();
+        }
+
+        function endGame(winnerMessage) {
+            gameActive = false;
+            document.getElementById('winner-text').innerText = winnerMessage;
+            document.getElementById('game-over-screen').style.display = 'flex';
+        }
+
+        function showMenu() {
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('menu-screen').style.display = 'flex';
+        }
+
+        // Global Event Listeners Tracking Key States
+        window.addEventListener('keydown', e => {
+            if(e.code === 'Space') e.preventDefault(); // Stop webpage scrolling down
+            keys[e.code] = true;
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.code] = false;
+        });
+    </script>
+</body>
+</html>

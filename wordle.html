@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle Clone</title>
+    <style>
+        :root {
+            --color-correct: #6aaa64; --color-present: #c9b458; --color-absent: #787c7e;
+            --color-border: #d3d6da; --color-key-bg: #d3d6da; --color-active-border: #878a8c;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #fafafa;
+        }
+        h1 { margin: 10px 0; font-size: 2.5rem; letter-spacing: 2px; }
+        #board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 5px; padding: 10px; margin-bottom: 10px; }
+        .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        
+        /* SHAKE ANIMATION */
+        .row.shake { animation: shake 250s ease-in-out; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .tile {
+            width: 52px; height: 52px; border: 2px solid var(--color-border); display: flex; justify-content: center; align-items: center;
+            font-size: 2rem; font-weight: bold; text-transform: uppercase; user-select: none;
+            transition: transform 0.25s linear, border-color 0.1s ease;
+        }
+        .tile.pop { border-color: var(--color-active-border); transform: scale(1.05); }
+        
+        /* FLIP ANIMATIONS */
+        .tile.flip { transform: rotateX(90deg); }
+
+        .tile[data-state="correct"], .key[data-state="correct"] { background-color: var(--color-correct); border-color: var(--color-correct); color: white; }
+        .tile[data-state="present"], .key[data-state="present"] { background-color: var(--color-present); border-color: var(--color-present); color: white; }
+        .tile[data-state="absent"], .key[data-state="absent"] { background-color: var(--color-absent); border-color: var(--color-absent); color: white; }
+        
+        #keyboard { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 500px; padding: 0 10px; box-sizing: border-box; }
+        .keyboard-row { display: flex; gap: 4px; justify-content: center; width: 100%; }
+        .key { 
+            flex: 1; height: 58px; cursor: pointer; background-color: var(--color-key-bg); border: none; border-radius: 4px; 
+            font-weight: bold; font-size: 0.9rem; display: flex; justify-content: center; align-items: center; user-select: none; text-transform: uppercase;
+        }
+        .key.wide { flex: 1.5; font-size: 0.75rem; }
+        
+        #reset-btn {
+            margin-top: 20px; padding: 10px 20px; font-size: 1rem; font-weight: bold; background-color: #333; color: white; border: none; border-radius: 4px; cursor: pointer; display: none;
+        }
+        #reset-btn:hover { background-color: #555; }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+    <h1>WORDLE</h1>
+    <div id="board"></div>
+    <div id="keyboard"></div>
+    <button id="reset-btn" onclick="resetGame()">PLAY AGAIN</button>
+
+    <script>
+        const WORD_LIST = [
+  "APPLE", "BEACH", "CHIPS", "EARTH", "FLUTE", "GRAPE", "HOUSE", "PLANT", "SMILE", "TRAIN", 
+  "ROUGH", "PLEAD", "FACES", "DICES", "TABLE", "LANDS", "FIRES", "WATER", "CAVES", 
+  "ANIME", "MANGA", "DEATH", "CHATS", "WENDY", "PLANT", "CLOCK", "DREAM", "LIGHT", "NIGHT", 
+  "SMART", "BRAVE", "CHAIR", "CLOUD", "FLOOR", "GLASS", "HEART", "MATCH", "MUSIC", "PAPER", 
+  "PHONE", "SHIRT", "SNAKE", "STONE", "TIGER", "VOICE", "WATCH", "WHEEL", "YOUTH", "BREAD", 
+  "BRICK", "CABLE", "CAMEL", "CANDY", "CHEST", "CHIEF", "CREAM", "CROWN", "DANCE", "DIRT", 
+  "DRINK", "EAGLE", "ELBOW", "EMPTY", "FAITH", "FIELD", "FLAME", "FLASH", "FLESH", "FLUID", 
+  "FOCUS", "FORCE", "FRAME", "FRONT", "FRUIT", "GIANT", "GLOVE", "GRAIN", "GRAND", "GRASS", 
+  "GREEN", "GUIDE", "HOTEL", "IMAGE", "JUICE", "KNIFE", "LEMON", "LIVER", "LUNCH", "MAGIC", 
+  "METAL", "MONEY", "MOTOR", "MOUTH", "MOVIE", "NERVE", "OCEAN", "ONION", "ORGAN", "PANEL", 
+  "PEARL", "PILOT", "PIZZA", "POEM", "POKER", "POUND", "PRIDE", "PRIZE", "PROUD", "QUEEN", 
+  "RADIO", "RIVER", "ROBOT", "ROCKET", "SAILOR", "SALAD", "SHARK", "SHEEP", "SHELF", "SKIRT", 
+  "SMOKE", "SOUTH", "SPACE", "SPOON", "STAGE", "STORM", "TASTE", "TEACH", "TEETH", 
+  "THANK", "THEFT", "THICK", "THIEF", "THIGH", "THING", "THINK", "THIRD", "THORN", "THREE", 
+  "THROW", "THUMB", "TIGER", "TIGHT", "TILED", "TIMER", "TIMES", "TIRED", "TOAST", "TOKEN", 
+  "TONES", "TONIC", "TOPIC", "TORCH", "TOTAL", "TOUCH", "TOWEL", "TOWER", "TOXIC", "TRACE", 
+  "TRACK", "TRADE", "TRAIL", "TRAIT", "TRASH", "TREAD", "TREAT", "TREES", "TREND", 
+  "TRIAL", "TRIBE", "TRICK", "TRIED", "TRIES", "TRIPOD", "TROOP", "TRUCK", "TRULY", "TRUNK", 
+  "TRUST", "TRUTH", "TUBES", "TULIP", "TUMOR", "TUNES", "TURIN", "TURNS", "TUTOR", "TWEET", 
+  "TWICE", "TWINS", "TWIST", "TYPED", "TYPES", "UNCLE", "UNDER", "UNION", "UNITE", "UNITS", 
+  "UNITY", "UNTIL", "UPPER", "UPSET", "URBAN", "URGENT", "USAGE", "USERS", "USING", "UTTER", 
+  "VAGUE", "VALID", "VALUE", "VALVE", "VAPOR", "VASED", "VASES", "VAULT", "VEGAN", "VEILS", 
+  "VEINS", "VELVET", "VENTS", "VENUE", "VERBS", "VERGE", "VERIFY", "VERSES", "VERTEX", "VIDEO", 
+  "VIEWS", "VIGOR", "VINYL", "VIOLA", "VIPER", "VIRAL", "VIRUS", "VISIT", "VISOR", "VISTA", 
+  "VITAL", "VIVID", "VOCAL", "VODKA", "VOICE", "VOTED", "VOTER", "VOTES", "VOWEL", "WAFERS", 
+  "WAGED", "WAGES", "WAGON", "WAIST", "WAITED", "WAITER", "WAITS", "WAKED", "WAKEN", "WAKES", 
+  "WALKS", "WALLS", "WANDED", "WANDS", "WANTED", "WARMS", "WARNED", "WARP", "WARRIOR", "WASHED", 
+  "WASHER", "WASHES", "WASTE", "WATCH", "WATER", "WATT", "WAVED", "WAVER", "WAVES", "WAXED", 
+  "WAXES", "WEARD", "WEARS", "WEARY", "WEAVE", "WEBED", "WEDGE", "WEEDER", "WEEDS", "WEEKS", 
+  "WEIGH", "WEIRD", "WELCH", "WELLS", "WELSH", "WESTS", "WHEAT", "WHEEL", "WHELK", "WHENED", 
+  "WHERE", "WHICH", "WHIFF", "WHILE", "WHIMS", "WHINE", "WHIPS", "WHIRL", "WHISK", "WHITE", 
+  "WHOLE", "WHOOP", "WHORE", "WHOSE", "WHY", "WICKED", "WICKS", "WIDEN", "WIDER", "WIDOW", 
+  "WIDTH", "WIELD", "WIGHT", "WIKIS", "WILDER", "WILDS", "WILED", "WILES", "WILLED", "WILLOW", 
+  "WILLS", "WILTED", "WILTS", "WINCE", "WINCH", "WINDED", "WINDER", "WINDS", "WINDY", "WINES", 
+  "WINGS", "WINGY", "WINKED", "WINKER", "WINKS", "WINNED", "WINNER", "WINNOW", "WINOS", "WIPED", 
+  "WIPER", "WIPES", "WIRED", "WIRER", "WIRES", "WIRY", "WISED", "WISER", "WISES", "WISH", 
+  "WISHED", "WISHER", "WISHES", "WISPED", "WISPS", "WISPY", "WITCH", "WITHAL", "WITHED", "WITHES", 
+  "WITHIN", "WIVED", "WIVER", "WIVES", "WIZARD", "WOADED", "WOADS", "WOBBLE", "WOEFUL", "WOES", 
+  "WOKEN", "WOLDS", "WOLF", "WOLFED", "WOLVER", "WOLVES", "WOMAN", "WOMBAT", "WOMBS", "WOMBY", 
+  "WOMEN", "WONNED", "WONTED", "WONTS", "WOODED", "WOODEN", "WOODER", "WOODS", "WOODY", "WOOED", 
+  "WOOER", "WOOFED", "WOOFER", "WOOFS", "WOOLEN", "WOOLEY", "WOOLS", "WOOLY", "WOOZY", "WORDED", 
+  "WORDER", "WORDS", "WORDY", "WORK", "WORKED", "WORKER", "WORKS", "WORLD", "WORMED", "WORMER", 
+  "WORMS", "WORMY", "WORN", "WORRY", "WORSE", "WORSEN", "WORST", "WORTH", "WORTHS", "WORTHY", 
+  "WOULD", "WOUNDED", "WOUNDS", "WOVEN", "WOWED", "WRACK", "WRACKS", "WRANG", "WRAP", "WRAPPED", 
+  "WRAPPER", "WRAPS", "WRAPT", "WRASSE", "WRATH", "WRATHS", "WRATHY", "WREAK", "WREAKS", "WRECK", 
+  "WRECKS", "WREN", "WRENS", "WREST", "WRESTS", "WRETCH", "WRID", "WRIDE", "WRIDES", "WRIED", 
+  "WRIER", "WRIES", "WRIG", "WRIGS", "WRIGHT", "WRING", "WRINGS", "WRINKL", "WRIST", "WRISTS", 
+  "WRISTY", "WRITE", "WRITER", "WRITES", "WRITH", "WRITHE", "WRITHS", "WRITS", "WRITT", "WRITTEN", 
+  "WROK", "WROKE", "WRON", "WRONG", "WRONGS", "WROTE", "WROTH", "WROUGHT", "WRUG", "WRUGS", 
+  "WRUNG", "WRY", "WRYER", "WRYLY", "WRYNESS", "WRYNG", "WRYNGS", "XENON", "XEROX", "XYLEM", 
+  "YACHT", "YARDS", "YARN", "YAWNS", "YEARN", "YEARS", "YEAST", "YIELD", "YOUNG", "YOUTH", 
+  "ZEBRA", "ZEROS", "ZEST", "ZESTY", "ZILCH", "ZINC", "ZINES", "ZIONS", "ZONAL", "ZONED", 
+  "ZONES", "ZOOMS"
+]
+
+        const KEYBOARD_LAYOUT = [
+            ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+            ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+            ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "BACK"]
+        ];
+        
+        let secretWord = "";
+        let row = 0, col = 0, gameOver = false, isAnimating = false;
+        
+        const board = document.getElementById("board");
+        const keyboard = document.getElementById("keyboard");
+        const resetBtn = document.getElementById("reset-btn");
+
+        function initGame() {
+            board.innerHTML = "";
+            for (let i = 0; i < 6; i++) {
+                let r = document.createElement("div");
+                r.className = "row";
+                for (let j = 0; j < 5; j++) {
+                    let t = document.createElement("div");
+                    t.className = "tile";
+                    r.appendChild(t);
+                }
+                board.appendChild(r);
+            }
+
+            keyboard.innerHTML = "";
+            KEYBOARD_LAYOUT.forEach(rowLayout => {
+                let r = document.createElement("div");
+                r.className = "keyboard-row";
+                rowLayout.forEach(keyText => {
+                    let k = document.createElement("button");
+                    k.className = "key";
+                    k.textContent = keyText;
+                    k.id = `key-${keyText}`;
+                    if (keyText === "ENTER" || keyText === "BACK") k.classList.add("wide");
+                    k.addEventListener("click", () => handleInput(keyText));
+                    r.appendChild(k);
+                });
+                keyboard.appendChild(r);
+            });
+
+            secretWord = WORD_LIST[Math.floor(Math.random() * WORD_LIST.length)];
+            row = 0; col = 0; gameOver = false; isAnimating = false;
+            resetBtn.style.display = "none";
+        }
+
+        function handleInput(key) {
+            if (gameOver || isAnimating) return;
+            let currentRow = board.children[row];
+
+            if (key === "ENTER") {
+                if (col < 5) {
+                    triggerShake(currentRow);
+                } else {
+                    checkRow();
+                }
+            } else if (key === "BACK" || key === "BACKSPACE") {
+                if (col > 0) {
+                    col--;
+                    let tile = currentRow.children[col];
+                    tile.textContent = "";
+                    tile.classList.remove("pop");
+                }
+            } else if (/^[A-Z]$/.test(key) && col < 5) {
+                let tile = currentRow.children[col];
+                tile.textContent = key;
+                tile.classList.add("pop");
+                col++;
+            }
+        }
+
+        function triggerShake(rowElement) {
+            rowElement.classList.add("shake");
+            setTimeout(() => {
+                rowElement.classList.remove("shake");
+            }, 250);
+        }
+
+        document.addEventListener("keydown", (e) => {
+            let key = e.key.toUpperCase();
+            if (key === "BACKSPACE") key = "BACK";
+            handleInput(key);
+        });
+
+        function checkRow() {
+            isAnimating = true;
+            let tiles = board.children[row].children;
+            let guess = "";
+            for (let i = 0; i < 5; i++) guess += tiles[i].textContent;
+            
+            let wordLetterCounts = {};
+            for (let letter of secretWord) {
+                wordLetterCounts[letter] = (wordLetterCounts[letter] || 0) + 1;
+            }
+
+            let statuses = Array(5).fill("absent");
+
+            for (let i = 0; i < 5; i++) {
+                if (guess[i] === secretWord[i]) {
+                    statuses[i] = "correct";
+                    wordLetterCounts[guess[i]]--;
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                if (statuses[i] !== "correct" && secretWord.includes(guess[i]) && wordLetterCounts[guess[i]] > 0) {
+                    statuses[i] = "present";
+                    wordLetterCounts[guess[i]]--;
+                }
+            }
+
+            // Staggered card flip animation loop
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    tiles[i].classList.add("flip");
+                    
+                    // Halfway through rotation, swap color states and flip back up
+                    setTimeout(() => {
+                        tiles[i].setAttribute("data-state", statuses[i]);
+                        tiles[i].classList.remove("flip");
+                        updateKeyboardKey(guess[i], statuses[i]);
+                        
+                        // Check endgame states after the final card completely flips open
+                        if (i === 4) {
+                            setTimeout(() => {
+                                isAnimating = false;
+                                if (guess === secretWord) {
+                                    gameOver = true;
+                                    alert("You Win!");
+                                    resetBtn.style.display = "block";
+                                } else if (row === 5) {
+                                    gameOver = true;
+                                    alert("Game Over! Word was: " + secretWord);
+                                    resetBtn.style.display = "block";
+                                }
+                                row++; col = 0;
+                            }, 250);
+                        }
+                    }, 250);
+                }, i * 150); // 150ms delay multiplier staggered per tile
+            }
+        }
+
+        function updateKeyboardKey(letter, newState) {
+            let keyBtn = document.getElementById(`key-${letter}`);
+            if (!keyBtn) return;
+            let currentState = keyBtn.getAttribute("data-state");
+            if (currentState === "correct") return;
+            if (currentState === "present" && newState === "absent") return;
+            keyBtn.setAttribute("data-state", newState);
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>

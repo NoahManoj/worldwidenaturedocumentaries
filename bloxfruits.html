@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Fruits RPG</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0a0a1a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* UI Styling */
+        .hud {
+            position: absolute;
+            z-index: 10;
+            pointer-events: none;
+        }
+        /* Top Left: Stats */
+        .stats-panel {
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 10, 30, 0.85);
+            border: 2px solid #3a3a78;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 220px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+        .stat-line {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .level-text { color: #00ffcc; font-size: 18px; margin-bottom: 10px; }
+        .bar-container {
+            width: 100%;
+            height: 16px;
+            background: #222;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            border: 1px solid #444;
+        }
+        .bar {
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s ease;
+        }
+        .hp-bar { background: linear-gradient(90deg, #ff3333, #ff6666); }
+        .en-bar { background: linear-gradient(90deg, #33ccff, #33ffff); }
+        .xp-bar { background: linear-gradient(90deg, #9933ff, #cc66ff); height: 8px; }
+        
+        /* Bottom Center: Hotbar */
+        .hotbar {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+            background: rgba(10, 10, 30, 0.85);
+            padding: 10px;
+            border-radius: 12px;
+            border: 2px solid #3a3a78;
+        }
+        .slot {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid #555;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+        }
+        .slot.active {
+            border-color: #00ffcc;
+            background: rgba(0, 255, 204, 0.1);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.3);
+        }
+        .slot-key {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 10px;
+            color: #888;
+        }
+        .slot-name {
+            font-size: 11px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Right Side: Quest Tracker & Shop Button */
+        .right-panel {
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: flex-end;
+        }
+        .quest-box {
+            background: rgba(10, 10, 30, 0.85);
+            border: 2px solid #a87b00;
+            border-radius: 8px;
+            padding: 12px;
+            min-width: 200px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+        .quest-title {
+            color: #ffcc00;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .quest-req { font-size: 12px; color: #ddd; }
+        .btn {
+            pointer-events: auto;
+            background: #ffcc00;
+            color: #111;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0 #b38f00;
+        }
+        .btn:hover { background: #ffe066; transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); box-shadow: 0 1px 0 #b38f00; }
+
+        /* Popups / Modals */
+        .modal {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 25, 0.95);
+            border: 3px solid #3a3a78;
+            border-radius: 12px;
+            padding: 25px;
+            z-index: 100;
+            width: 320px;
+            box-shadow: 0 0 25px rgba(0,0,0,0.8);
+        }
+        .modal-title {
+            font-size: 20px;
+            color: #00ffcc;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .fruit-option {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #444;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .fruit-option:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #ff3333;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        /* Instructions Overlay */
+        #instructions {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+<a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Left HUD: Player Info -->
+    <div class="hud stats-panel">
+        <div class="level-text" id="ui-level">LV. 1 Initiate</div>
+        <div class="stat-line" id="ui-beli">$0 Beli</div>
+        
+        <div style="font-size: 11px; margin-bottom: 2px; color: #ff6666;">HEALTH</div>
+        <div class="bar-container"><div id="ui-hp" class="bar hp-bar"></div></div>
+        
+        <div style="font-size: 11px; margin-bottom: 2px; color: #33ffff;">ENERGY</div>
+        <div class="bar-container"><div id="ui-en" class="bar en-bar"></div></div>
+        
+        <div style="font-size: 11px; margin-bottom: 2px; color: #cc66ff;">EXP</div>
+        <div class="bar-container" style="height:8px;"><div id="ui-xp" class="bar xp-bar"></div></div>
+    </div>
+
+    <!-- Right HUD: Quests & Merchant -->
+    <div class="hud right-panel">
+        <div class="quest-box">
+            <div class="quest-title">Active Quest</div>
+            <div class="quest-req" id="ui-quest">Defeat Bandits: 0/3</div>
+        </div>
+        <button class="btn" onclick="toggleShop(true)">Fruit Dealer</button>
+    </div>
+
+    <!-- Controls Help -->
+    <div id="instructions">
+        <strong>CONTROLS:</strong><br>
+        • WASD / Arrows : Move<br>
+        • Mouse Click : Attack / Use Ability<br>
+        • Keys 1, 2, 3 : Switch Styles / Abilities
+    </div>
+
+    <!-- Bottom HUD: Hotbar -->
+    <div class="hud hotbar">
+        <div class="slot active" id="slot-1" onclick="switchSlot(1)">
+            <span class="slot-key">1</span>
+            <span class="slot-name" id="name-1">Combat (M1)</span>
+        </div>
+        <div class="slot" id="slot-2" onclick="switchSlot(2)">
+            <span class="slot-key">2</span>
+            <span class="slot-name" id="name-2">Locked</span>
+        </div>
+        <div class="slot" id="slot-3" onclick="switchSlot(3)">
+            <span class="slot-key">3</span>
+            <span class="slot-name" id="name-3">Locked</span>
+        </div>
+    </div>
+
+    <!-- Fruit Dealer Modal -->
+    <div class="modal" id="shop-modal">
+        <button class="close-btn" onclick="toggleShop(false)">✕</button>
+        <div class="modal-title">Fruit Dealer</div>
+        <div id="shop-options">
+            <!-- Dynamic Injection -->
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Resize Handling
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // --- GAME STATE ---
+    const player = {
+        x: 2000, // Large world map coordinate
+        y: 2000,
+        radius: 20,
+        speed: 4,
+        maxHp: 100,
+        hp: 100,
+        maxEn: 100,
+        en: 100,
+        level: 1,
+        xp: 0,
+        xpNeeded: 100,
+        beli: 500,
+        currentFruit: 'None', // 'None', 'Flame', 'Light'
+        activeSlot: 1, // 1: Combat, 2: Skill 1, 3: Skill 2
+        angle: 0
+    };
+
+    const keys = {};
+    const mouse = { x: 0, y: 0, worldX: 0, worldY: 0, clicked: false };
+    
+    let enemies = [];
+    let particles = [];
+    let damageNumbers = [];
+    const worldSize = 4000;
+
+    // Quest System
+    const quest = {
+        target: 3,
+        progress: 0,
+        rewardBeli: 600,
+        rewardXp: 120
+    };
+
+    // Fruits Data
+    const fruitsCatalog = {
+        'Flame': { price: 500, color: '#ff5500', s1: 'Fire Bullet', s2: 'Flame Column' },
+        'Light': { price: 1500, color: '#ffff33', s1: 'Light Beam', s2: 'Sacred Sword' }
+    };
+
+    // --- INPUT LISTENERS ---
+    window.addEventListener('keydown', e => {
+        keys[e.key.toLowerCase()] = true;
+        if(e.key === '1') switchSlot(1);
+        if(e.key === '2') switchSlot(2);
+        if(e.key === '3') switchSlot(3);
+    });
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+    
+    window.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+
+    window.addEventListener('mousedown', e => {
+        if (e.target.tagName === 'CANVAS') {
+            mouse.clicked = true;
+            handleAttack();
+        }
+    });
+
+    // --- UI LOGIC ---
+    function updateUI() {
+        document.getElementById('ui-level').innerText = `LV. ${player.level} ${player.currentFruit !== 'None' ? player.currentFruit + ' User' : 'Initiate'}`;
+        document.getElementById('ui-beli').innerText = `$${player.beli} Beli`;
+        document.getElementById('ui-hp').style.width = `${(player.hp / player.maxHp) * 100}%`;
+        document.getElementById('ui-en').style.width = `${(player.en / player.maxEn) * 100}%`;
+        document.getElementById('ui-xp').style.width = `${(player.xp / player.xpNeeded) * 100}%`;
+        document.getElementById('ui-quest').innerText = `Defeat Bandits: ${quest.progress}/${quest.target}`;
+
+        // Update Hotbar Names
+        if (player.currentFruit === 'None') {
+            document.getElementById('name-2').innerText = "Locked";
+            document.getElementById('name-3').innerText = "Locked";
+        } else {
+            document.getElementById('name-2').innerText = fruitsCatalog[player.currentFruit].s1;
+            document.getElementById('name-3').innerText = fruitsCatalog[player.currentFruit].s2;
+        }
+    }
+
+    function switchSlot(slotNum) {
+        if (slotNum > 1 && player.currentFruit === 'None') return; // Locked
+        player.activeSlot = slotNum;
+        document.querySelectorAll('.slot').forEach(s => s.classList.remove('active'));
+        document.getElementById(`slot-${slotNum}`).classList.add('active');
+    }
+
+    function toggleShop(show) {
+        const modal = document.getElementById('shop-modal');
+        if (!show) {
+            modal.style.display = 'none';
+            return;
+        }
+        
+        const container = document.getElementById('shop-options');
+        container.innerHTML = '';
+        
+        for (let name in fruitsCatalog) {
+            const f = fruitsCatalog[name];
+            const div = document.createElement('div');
+            div.className = 'fruit-option';
+            div.innerHTML = `
+                <div>
+                    <strong style="color:${f.color}">${name} Fruit</strong><br>
+                    <small style="color:#aaa">$${f.price} Beli</small>
+                </div>
+                <button class="btn" style="padding:5px 10px; font-size:12px;" onclick="buyFruit('${name}')">Buy</button>
+            `;
+            container.appendChild(div);
+        }
+        modal.style.display = 'block';
+    }
+
+    function buyFruit(name) {
+        const f = fruitsCatalog[name];
+        if (player.beli >= f.price) {
+            player.beli -= f.price;
+            player.currentFruit = name;
+            spawnParticles(player.x, player.y, f.color, 30);
+            toggleShop(false);
+            updateUI();
+        } else {
+            alert("Not enough Beli!");
+        }
+    }
+
+    // --- GAME MECHANICS ---
+    function spawnParticles(x, y, color, count = 10, speedMultiplier = 1) {
+        for(let i=0; i<count; i++) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: (Math.random() - 0.5) * 8 * speedMultiplier,
+                vy: (Math.random() - 0.5) * 8 * speedMultiplier,
+                radius: Math.random() * 4 + 2,
+                color: color,
+                alpha: 1,
+                decay: Math.random() * 0.03 + 0.02
+            });
+        }
+    }
+
+    function addDamageNumber(x, y, text, color = '#fff') {
+        damageNumbers.push({ x, y, text, color, alpha: 1, life: 40 });
+    }
+
+    function spawnEnemies() {
+        while(enemies.length < 12) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.random() * 1000 + 300;
+            enemies.push({
+                x: player.x + Math.cos(angle) * dist,
+                y: player.y + Math.sin(angle) * dist,
+                radius: 18,
+                hp: 40 + player.level * 10,
+                maxHp: 40 + player.level * 10,
+                speed: 1.5 + Math.random(),
+                color: '#ff3355'
+            });
+        }
+    }
+
+    function handleAttack() {
+        // Compute World Mouse Coordinates
+        const camX = player.x - canvas.width / 2;
+        const camY = player.y - canvas.height / 2;
+        mouse.worldX = mouse.x + camX;
+        mouse.worldY = mouse.y + camY;
+
+        const dx = mouse.worldX - player.x;
+        const dy = mouse.worldY - player.y;
+        const angle = Math.atan2(dy, dx);
+
+        if (player.activeSlot === 1) {
+            // Basic Melee Strike
+            executeMeleeAttack(angle);
+        } else if (player.activeSlot === 2) {
+            // Fruit Skill 1 (Projectile)
+            executeSkill1(angle);
+        } else if (player.activeSlot === 3) {
+            // Fruit Skill 2 (AoE Blast)
+            executeSkill2();
+        }
+    }
+
+    function executeMeleeAttack(angle) {
+        // Visual Hitbox extension
+        const attackX = player.x + Math.cos(angle) * 40;
+        const attackY = player.y + Math.sin(angle) * 40;
+        
+        spawnParticles(attackX, attackY, '#ffffff', 5);
+
+        enemies.forEach(enemy => {
+            const dist = Math.hypot(enemy.x - attackX, enemy.y - attackY);
+            if (dist < enemy.radius + 25) {
+                damageEnemy(enemy, 15 + player.level * 2, '#fff');
+            }
+        });
+    }
+
+    function executeSkill1(angle) {
+        if (player.en < 20) return;
+        player.en -= 20;
+        const color = fruitsCatalog[player.currentFruit].color;
+
+        // Spawn rapid magical projectiles
+        for(let i = 0; i < 3; i++) {
+            setTimeout(() => {
+                particles.push({
+                    x: player.x,
+                    y: player.y,
+                    vx: Math.cos(angle) * 12,
+                    vy: Math.sin(angle) * 12,
+                    radius: 8,
+                    color: color,
+                    alpha: 1,
+                    decay: 0.015,
+                    isProjectile: true,
+                    damage: 25 + player.level * 4
+                });
+            }, i * 100);
+        }
+    }
+
+    function executeSkill2() {
+        if (player.en < 45) return;
+        player.en -= 45;
+        const color = fruitsCatalog[player.currentFruit].color;
+
+        // Area Bombardment
+        spawnParticles(player.x, player.y, color, 60, 2);
+
+        enemies.forEach(enemy => {
+            const dist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+            if (dist < 150) {
+                damageEnemy(enemy, 50 + player.level * 8, color);
+            }
+        });
+    }
+
+    function damageEnemy(enemy, dmg, color) {
+        enemy.hp -= dmg;
+        addDamageNumber(enemy.x, enemy.y - 20, `-${Math.floor(dmg)}`, color);
+        spawnParticles(enemy.x, enemy.y, color, 8);
+
+        if (enemy.hp <= 0) {
+            // Enemy Defeated
+            enemies = enemies.filter(e => e !== enemy);
+            player.beli += 100;
+            gainXp(35);
+            
+            // Quest Tracking
+            quest.progress++;
+            if (quest.progress >= quest.target) {
+                player.beli += quest.rewardBeli;
+                gainXp(quest.rewardXp);
+                quest.progress = 0; // Reset / Next tier
+                addDamageNumber(player.x, player.y - 40, "QUEST COMPLETE!", '#ffcc00');
+            }
+            updateUI();
+        }
+    }
+
+    function gainXp(amount) {
+        player.xp += amount;
+        if (player.xp >= player.xpNeeded) {
+            player.xp -= player.xpNeeded;
+            player.level++;
+            player.xpNeeded = Math.floor(player.xpNeeded * 1.3);
+            player.maxHp += 15;
+            player.maxEn += 10;
+            player.hp = player.maxHp;
+            player.en = player.maxEn;
+            addDamageNumber(player.x, player.y - 50, "LEVEL UP!", '#00ffcc');
+        }
+        updateUI();
+    }
+
+    // --- GAME LOOP ---
+    function update() {
+        // Player Movement
+        let mx = 0;
+        let my = 0;
+        if (keys['w'] || keys['arrowup']) my = -1;
+        if (keys['s'] || keys['arrowdown']) my = 1;
+        if (keys['a'] || keys['arrowleft']) mx = -1;
+        if (keys['d'] || keys['arrowright']) mx = 1;
+
+        if (mx !== 0 && my !== 0) {
+            mx *= 0.7071;
+            my *= 0.7071;
+        }
+
+        player.x += mx * player.speed;
+        player.y += my * player.speed;
+
+        // Boundaries Clamping
+        player.x = Math.max(player.radius, Math.min(worldSize - player.radius, player.x));
+        player.y = Math.max(player.radius, Math.min(worldSize - player.radius, player.y));
+
+        // Energy Passive Regen
+        if (player.en < player.maxEn) player.en = Math.min(player.maxEn, player.en + 0.2);
+
+        // Enemy AI & Mechanics
+        enemies.forEach(enemy => {
+            const dx = player.x - enemy.x;
+            const dy = player.y - enemy.y;
+            const dist = Math.hypot(dx, dy);
+
+            // Move towards player if within aggro range
+            if (dist < 600 && dist > 10) {
+                enemy.x += (dx / dist) * enemy.speed;
+                enemy.y += (dy / dist) * enemy.speed;
+            }
+
+            // Attack player on contact
+            if (dist < player.radius + enemy.radius) {
+                player.hp -= 0.3; // Continuous light tick damage
+                if(Math.random() < 0.05) spawnParticles(player.x, player.y, '#ff3333', 3);
+                if (player.hp <= 0) {
+                    // Respawn penalization
+                    player.hp = player.maxHp;
+                    player.x = 2000;
+                    player.y = 2000;
+                    player.beli = Math.max(0, player.beli - 200);
+                    addDamageNumber(player.x, player.y, "DEFEATED", '#ff3333');
+                }
+                updateUI();
+            }
+        });
+
+        // Update Projectiles & Particles
+        particles.forEach((p, index) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.alpha -= p.decay;
+
+            if (p.isProjectile) {
+                // Check Collision with enemies
+                enemies.forEach(enemy => {
+                    if (Math.hypot(enemy.x - p.x, enemy.y - p.y) < enemy.radius + p.radius) {
+                        damageEnemy(enemy, p.damage, p.color);
+                        p.alpha = 0; // Destroy projectile
+                    }
+                });
+            }
+
+            if (p.alpha <= 0) particles.splice(index, 1);
+        });
+
+        // Update Damage Numbers
+        damageNumbers.forEach((d, index) => {
+            d.y -= 0.5;
+            d.life--;
+            if (d.life <= 0) damageNumbers.splice(index, 1);
+        });
+
+        spawnEnemies();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Camera Offset Matrix
+        const camX = canvas.width / 2 - player.x;
+        const camY = canvas.height / 2 - player.y;
+        ctx.save();
+        ctx.translate(camX, camY);
+
+        // Draw Stylized Cyber-Grid Map floor
+        ctx.strokeStyle = '#151535';
+        ctx.lineWidth = 1;
+        const gridSize = 100;
+        for (let x = 0; x <= worldSize; x += gridSize) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, worldSize); ctx.stroke();
+        }
+        for (let y = 0; y <= worldSize; y += gridSize) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(worldSize, y); ctx.stroke();
+        }
+
+        // Draw Map Border Wall
+        ctx.strokeStyle = '#ff3366';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(0, 0, worldSize, worldSize);
+
+        // Draw Decorative Islands/Structures
+        ctx.fillStyle = '#1e1e4a';
+        ctx.fillRect(1800, 1800, 400, 400); // Safe Zone hub platform
+        ctx.strokeStyle = '#3a3a78';
+        ctx.strokeRect(1800, 1800, 400, 400);
+
+        // Draw Particles & Projectiles
+        particles.forEach(p => {
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+
+        // Draw Custom Styled Model: Enemies
+        enemies.forEach(enemy => {
+            ctx.save();
+            // Outer Aura Glow
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = enemy.color;
+            // Core geometric construct body
+            ctx.fillStyle = '#220011';
+            ctx.strokeStyle = enemy.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Aggressive eye slits
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(enemy.x - 8, enemy.y - 5, 5, 2);
+            ctx.fillRect(enemy.x + 3, enemy.y - 5, 5, 2);
+
+            // Small Health Bar above enemy
+            const hbW = enemy.radius * 2;
+            ctx.fillStyle = '#444';
+            ctx.fillRect(enemy.x - enemy.radius, enemy.y - enemy.radius - 12, hbW, 4);
+            ctx.fillStyle = '#ff3355';
+            ctx.fillRect(enemy.x - enemy.radius, enemy.y - enemy.radius - 12, hbW * (enemy.hp / enemy.maxHp), 4);
+            ctx.restore();
+        });
+
+        // Draw Custom Styled Model: Player Character
+        ctx.save();
+        // Direction calculation
+        const dx = (mouse.x + (player.x - canvas.width / 2)) - player.x;
+        const dy = (mouse.y + (player.y - canvas.height / 2)) - player.y;
+        player.angle = Math.atan2(dy, dx);
+
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+
+        // Distinct Elemental Aura if fruit active
+        if (player.currentFruit !== 'None') {
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = fruitsCatalog[player.currentFruit].color;
+        }
+
+        // Tiered Cyber Core Body
+        ctx.fillStyle = '#0d0d26';
+        ctx.strokeStyle = player.currentFruit !== 'None' ? fruitsCatalog[player.currentFruit].color : '#00ffcc';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Forward Facing Visor
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(8, -4, 6, 8);
+        ctx.restore();
+
+        // Draw Floating Damage Text
+        damageNumbers.forEach(d => {
+            ctx.save();
+            ctx.fillStyle = d.color;
+            ctx.font = 'bold 16px sans-serif';
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = '#000';
+            ctx.fillText(d.text, d.x - 15, d.y);
+            ctx.restore();
+        });
+
+        ctx.restore();
+    }
+
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    // Initial setups
+    updateUI();
+    loop();
+</script>
+</body>
+</html> 

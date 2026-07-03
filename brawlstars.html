@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brawl Stars - 10 Player Showdown</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #111;
+            font-family: 'Arial Black', sans-serif;
+            overflow: hidden;
+            color: white;
+            user-select: none;
+        }
+        #lobby {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1d2b64, #f8cdda);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 48px;
+            color: #fff;
+            text-shadow: 4px 4px #000;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 20px;
+            text-shadow: 2px 2px #000;
+            margin-bottom: 30px;
+        }
+        .brawler-select {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .brawler-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 4px solid #fff;
+            border-radius: 15px;
+            padding: 20px;
+            width: 120px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .brawler-card:hover, .brawler-card.selected {
+            transform: scale(1.1);
+            border-color: #ffeb3b;
+            background: rgba(255, 235, 59, 0.2);
+        }
+        .brawler-avatar {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        .brawler-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .brawler-desc {
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 5px;
+        }
+        #start-btn {
+            padding: 15px 40px;
+            font-size: 24px;
+            font-family: 'Arial Black', sans-serif;
+            background-color: #4caf50;
+            color: white;
+            border: 4px solid #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px #2e7d32;
+            text-shadow: 2px 2px #000;
+        }
+        #start-btn:active {
+            box-shadow: 0 2px #2e7d32;
+            transform: translateY(3px);
+        }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 5;
+            display: none;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .ui-text {
+            font-size: 18px;
+            margin: 5px 0;
+            text-shadow: 2px 2px #000;
+        }
+        #game-canvas {
+            display: none;
+            background-color: #2e7d32;
+        }
+        #game-over-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        #rank-text {
+            font-size: 64px;
+            color: #ffeb3b;
+            text-shadow: 4px 4px #000;
+            margin-bottom: 20px;
+        }
+        #restart-btn {
+            padding: 12px 30px;
+            font-size: 20px;
+            background-color: #2196f3;
+            color: white;
+            border: 3px solid #fff;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #controls-guide {
+            position: absolute;
+            bottom: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-link">← Want to play a different game</a>
+    <style>
+              .back-link {
+            position: absolute;
+            top: 20px;
+            right: 20px; /* Fixed: changed from left to right */
+            color: #94a3b8; 
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: color 0.2s ease;
+            z-index: 100; 
+        }
+
+        .back-link:hover {
+            color: #38bdf8; 
+        }
+
+    </style>
+
+    <!-- LOBBY SCREEN -->
+    <div id="lobby">
+        <h1>BRAWL STARS</h1>
+        <div class="subtitle">SHOWDOWN: 10-PLAYER FREE FOR ALL</div>
+        
+        <div class="brawler-select">
+            <div class="brawler-card selected" onclick="selectBrawler('Shelly', this)">
+                <div class="brawler-avatar">🤠</div>
+                <div class="brawler-name">Shelly</div>
+                <div class="brawler-desc">Spread Shot</div>
+            </div>
+            <div class="brawler-card" onclick="selectBrawler('Colt', this)">
+                <div class="brawler-avatar">🔫</div>
+                <div class="brawler-name">Colt</div>
+                <div class="brawler-desc">Long Range</div>
+            </div>
+            <div class="brawler-card" onclick="selectBrawler('El Primo', this)">
+                <div class="brawler-avatar">💪</div>
+                <div class="brawler-name">El Primo</div>
+                <div class="brawler-desc">High Health Melee</div>
+            </div>
+        </div>
+
+        <button id="start-btn" onclick="startGame()">BRAWL!</button>
+        
+        <div id="controls-guide">
+            <strong>Controls:</strong> Move with <b>WASD</b> or <b>Arrow Keys</b>. Aim and Shoot with your <b>Mouse Click</b>.
+        </div>
+    </div>
+
+    <!-- IN-GAME HUD -->
+    <div id="ui">
+        <div class="ui-text" id="ui-brawlers">Brawlers Remaining: 10</div>
+        <div class="ui-text" id="ui-cubes">Power Cubes: 0</div>
+    </div>
+
+    <!-- GAME CANVAS -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="game-over-screen">
+        <div id="rank-text">#1 VICTORY!</div>
+        <button id="restart-btn" onclick="returnToLobby()">PLAY AGAIN</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game Configuration
+        const MAP_SIZE = 2500; 
+        let camera = { x: 0, y: 0 };
+        let gameActive = false;
+
+        // Player & Selection State
+        let selectedBrawlerType = 'Shelly';
+        let player = null;
+        let bots = [];
+        let boxes = [];
+        let projectiles = [];
+        let particles = [];
+        
+        // Match Environment
+        let brawlersRemaining = 10;
+        let smokeRadius = MAP_SIZE * 0.75;
+        let keys = {};
+        let mouseX = 0;
+        let mouseY = 0;
+
+        // Brawler Typings Data
+        const BRAWLER_PROFILES = {
+            'Shelly': { hp: 3800, speed: 4, dmg: 400, range: 180, spread: 0.4, count: 5, color: '#9c27b0', icon: '🤠' },
+            'Colt': { hp: 2800, speed: 4.5, dmg: 320, range: 320, spread: 0, count: 1, color: '#e91e63', icon: '🔫' },
+            'El Primo': { hp: 6000, speed: 4.2, dmg: 500, range: 80, spread: 0.2, count: 3, color: '#2196f3', icon: '💪' },
+            'Bull': { hp: 5000, speed: 4.2, dmg: 450, range: 120, spread: 0.5, count: 4, color: '#795548', icon: '🐂' },
+            'Spike': { hp: 2400, speed: 4, dmg: 560, range: 240, spread: 0, count: 1, color: '#4caf50', icon: '🌵' },
+            'Crow': { hp: 2400, speed: 4.8, dmg: 320, range: 260, spread: 0.3, count: 3, color: '#3f51b5', icon: '🦅' }
+        };
+
+        const BOT_NAMES = ['Colt AI', 'Bull AI', 'El Primo AI', 'Spike AI', 'Crow AI', 'Shelly AI', 'Barley AI', 'Brock AI', 'Bo AI'];
+
+        // Track inputs
+        window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+        window.addEventListener('mousemove', e => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+        window.addEventListener('mousedown', () => {
+            if (gameActive && player && player.hp > 0) {
+                player.shoot(mouseX + camera.x, mouseY + camera.y);
+            }
+        });
+
+        function selectBrawler(name, element) {
+            selectedBrawlerType = name;
+            document.querySelectorAll('.brawler-card').forEach(card => card.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        class Entity {
+            constructor(x, y, type, name, isBot = true) {
+                const profile = BRAWLER_PROFILES[type] || BRAWLER_PROFILES['Shelly'];
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.name = name;
+                this.isBot = isBot;
+                this.radius = 24;
+                
+                // Stats
+                this.maxHp = profile.hp;
+                this.hp = this.maxHp;
+                this.speed = profile.speed;
+                this.baseDmg = profile.dmg;
+                this.range = profile.range;
+                this.spread = profile.spread;
+                this.bulletCount = profile.count;
+                this.color = profile.color;
+                this.icon = profile.icon;
+
+                this.powerCubes = 0;
+                this.lastShotTime = 0;
+                this.shootCooldown = 600; // ms
+
+                // Bot Logic Targets
+                this.targetX = x;
+                this.targetY = y;
+                this.decisionTimer = 0;
+            }
+
+            get dmg() {
+                return this.baseDmg + (this.powerCubes * 150);
+            }
+
+            get currentMaxHp() {
+                return this.maxHp + (this.powerCubes * 400);
+            }
+
+            shoot(targetX, targetY) {
+                const now = Date.now();
+                if (now - this.lastShotTime < this.shootCooldown) return;
+                this.lastShotTime = now;
+
+                const angle = Math.atan2(targetY - this.y, targetX - this.x);
+                
+                for (let i = 0; i < this.bulletCount; i++) {
+                    let offset = (i - (this.bulletCount - 1) / 2) * this.spread;
+                    projectiles.push({
+                        x: this.x,
+                        y: this.y,
+                        vx: Math.cos(angle + offset) * 10,
+                        vy: Math.sin(angle + offset) * 10,
+                        range: this.range,
+                        travelled: 0,
+                        damage: this.dmg,
+                        owner: this,
+                        color: this.color
+                    });
+                }
+            }
+
+            takeDamage(amount, attacker) {
+                this.hp -= amount;
+                if (this.hp <= 0) {
+                    this.hp = 0;
+                    // Drop cubes on death
+                    const dropCount = Math.max(1, this.powerCubes + 1);
+                    for (let i = 0; i < dropCount; i++) {
+                        boxes.push({
+                            x: this.x + (Math.random() * 40 - 20),
+                            y: this.y + (Math.random() * 40 - 20),
+                            isCube: true,
+                            hp: 1
+                        });
+                    }
+                    if (attacker && !attacker.isBot && this.isBot) {
+                        createToast(`You eliminated ${this.name}!`);
+                    }
+                }
+            }
+
+            update() {
+                // Natural Healing
+                if (Date.now() - this.lastShotTime > 4000 && this.hp < this.currentMaxHp) {
+                    this.hp = Math.min(this.currentMaxHp, this.hp + 5);
+                }
+
+                // AI Engine
+                if (this.isBot) {
+                    this.decisionTimer--;
+                    if (this.decisionTimer <= 0) {
+                        this.decisionTimer = Math.random() * 60 + 30;
+                        
+                        // Find closest asset
+                        let closestBox = null, minDist = 600;
+                        boxes.forEach(b => {
+                            let d = Math.hypot(b.x - this.x, b.y - this.y);
+                            if (d < minDist) { minDist = d; closestBox = b; }
+                        });
+
+                        let opponent = player;
+                        let optDist = Math.hypot(player.x - this.x, player.y - this.y);
+                        bots.forEach(b => {
+                            if (b !== this && b.hp > 0) {
+                                let d = Math.hypot(b.x - this.x, b.y - this.y);
+                                if (d < optDist) { optDist = d; opponent = b; }
+                            }
+                        });
+
+                        // Action Priority Tree
+                        if (optDist < this.range && opponent.hp > 0) {
+                            this.targetX = opponent.x;
+                            this.targetY = opponent.y;
+                            if (Math.random() < 0.4) this.shoot(opponent.x, opponent.y);
+                        } else if (closestBox) {
+                            this.targetX = closestBox.x;
+                            this.targetY = closestBox.y;
+                            if (minDist < this.range && Math.random() < 0.2) this.shoot(closestBox.x, closestBox.y);
+                        } else {
+                            // Run towards the center map safe zone
+                            this.targetX = MAP_SIZE / 2 + (Math.random() * 400 - 200);
+                            this.targetY = MAP_SIZE / 2 + (Math.random() * 400 - 200);
+                        }
+                    }
+
+                    // Bot Movement Physics
+                    const angle = Math.atan2(this.targetY - this.y, this.targetX - this.x);
+                    if (Math.hypot(this.targetX - this.x, this.targetY - this.y) > 10) {
+                        this.x += Math.cos(angle) * this.speed;
+                        this.y += Math.sin(angle) * this.speed;
+                    }
+                } else {
+                    // Human Player Movement Physics
+                    let mx = 0, my = 0;
+                    if (keys['w'] || keys['arrowup']) my = -1;
+                    if (keys['s'] || keys['arrowdown']) my = 1;
+                    if (keys['a'] || keys['arrowleft']) mx = -1;
+                    if (keys['d'] || keys['arrowright']) mx = 1;
+
+                    if (mx !== 0 && my !== 0) { mx *= 0.7071; my *= 0.7071; }
+                    this.x += mx * this.speed;
+                    this.y += my * this.speed;
+                }
+
+                // Map Boundaries Clipping
+                this.x = Math.max(50, Math.min(MAP_SIZE - 50, this.x));
+                this.y = Math.max(50, Math.min(MAP_SIZE - 50, this.y));
+
+                // Toxic Storm Smoke Ring Damage Verification
+                let distFromCenter = Math.hypot(this.x - MAP_SIZE/2, this.y - MAP_SIZE/2);
+                if (distFromCenter > smokeRadius) {
+                    this.takeDamage(15, null);
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Attack range selector circle indicator for Player
+                if (!this.isBot) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.range, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                // Footprint base Ring indicator
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.isBot ? 'rgba(244, 67, 54, 0.4)' : 'rgba(33, 150, 243, 0.4)';
+                ctx.fill();
+                ctx.strokeStyle = this.isBot ? '#f44336' : '#2196f3';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Graphic Character Stamp Representation
+                ctx.fillStyle = '#fff';
+                ctx.font = '24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.icon, 0, -2);
+
+                // Interface Information Strings Stack
+                ctx.restore();
+
+                // UI Bars drawn above player viewspace anchor coordinates directly
+                let barW = 50;
+                let barH = 6;
+                let barY = this.y - this.radius - 20;
+
+                // Transparent Base
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(this.x - barW/2, barY, barW, barH);
+                
+                // Core Health Remaining Value Filling
+                let hpPct = this.hp / this.currentMaxHp;
+                ctx.fillStyle = this.isBot ? '#f44336' : '#4caf50';
+                ctx.fillRect(this.x - barW/2, barY, barW * hpPct, barH);
+
+                // Label Text
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px Arial';
+                ctx.textAlign = 'center';
+                let displayLabel = `${this.name} [${this.powerCubes}]`;
+                ctx.fillText(displayLabel, this.x, barY - 6);
+            }
+        }
+
+        // Initialize Game Assets
+        function startGame() {
+            document.getElementById('lobby').style.display = 'none';
+            document.getElementById('ui').style.display = 'block';
+            canvas.style.display = 'block';
+
+            // Resize viewport logic mapping execution
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Instantiation arrays flush
+            projectiles = [];
+            boxes = [];
+            bots = [];
+            particles = [];
+            smokeRadius = MAP_SIZE * 0.75;
+
+            // Generate Localized Character Element Node Instance
+            player = new Entity(300, 300, selectedBrawlerType, 'You', false);
+
+            // Populate Bot Entities array systematically scattered outwards
+            const brawlerTypes = Object.keys(BRAWLER_PROFILES);
+            for (let i = 0; i < 9; i++) {
+                let rx = Math.random() * (MAP_SIZE - 400) + 200;
+                let ry = Math.random() * (MAP_SIZE - 400) + 200;
+                let randType = brawlerTypes[Math.floor(Math.random() * brawlerTypes.length)];
+                bots.push(new Entity(rx, ry, randType, BOT_NAMES[i]));
+            }
+
+            // Scatter Powerboxes and Chest elements randomly inside map zone perimeter boundaries
+            for (let i = 0; i < 25; i++) {
+                boxes.push({
+                    x: Math.random() * (MAP_SIZE - 300) + 150,
+                    y: Math.random() * (MAP_SIZE - 300) + 150,
+                    isCube: false,
+                    hp: 1500,
+                    maxHp: 1500
+                });
+            }
+
+            gameActive = true;
+            requestAnimationFrame(gameLoop);
+        }
+
+        // System Toasts UI Indicator overlay notice logic trigger
+        let toastText = "";
+        let toastTimer = 0;
+        function createToast(msg) {
+            toastText = msg;
+            toastTimer = 90;
+        }
+
+        function returnToLobby() {
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('lobby').style.display = 'flex';
+        }
+
+        function endGame(rank) {
+            gameActive = false;
+            canvas.style.display = 'none';
+            document.getElementById('ui').style.display = 'none';
+            
+            const goScreen = document.getElementById('game-over-screen');
+            const rankText = document.getElementById('rank-text');
+            
+            goScreen.style.display = 'flex';
+            if (rank === 1) {
+                rankText.innerText = "#1 VICTORY!";
+                rankText.style.color = "#ffeb3b";
+            } else {
+                rankText.innerText = `Rank: #${rank}`;
+                rankText.style.color = "#f44336";
+            }
+        }
+
+        // Main Execution Engine Core Game Loop
+        function gameLoop() {
+            if (!gameActive) return;
+
+            updateMechanics();
+            renderGraphics();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateMechanics() {
+            // Shrink Gas Ring systematically over clock cycles ticking down
+            if (smokeRadius > 100) {
+                smokeRadius -= 0.15;
+            }
+
+            // Cycle through processing entities logic frames updates
+            if (player.hp > 0) player.update();
+            
+            bots.forEach(bot => {
+                if (bot.hp > 0) bot.update();
+            });
+
+            // Filtering out remaining survivors metric counters recalculating routines execution loop
+            let aliveCount = 1; 
+            bots.forEach(b => { if (b.hp > 0) aliveCount++; });
+            brawlersRemaining = aliveCount;
+
+            // UI parameters print values out dynamically inside markup structures
+            document.getElementById('ui-brawlers').innerText = `Brawlers Remaining: ${brawlersRemaining}`;
+            document.getElementById('ui-cubes').innerText = `Power Cubes: ${player.powerCubes}`;
+
+            // Win / Loss termination criteria condition checkers execution checks logic
+            if (player.hp <= 0) {
+                endGame(brawlersRemaining + 1);
+                return;
+            }
+            if (brawlersRemaining === 1 && player.hp > 0) {
+                endGame(1);
+                return;
+            }
+
+            // Update Ammunition Shots and Projectiles
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                let p = projectiles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.travelled += Math.hypot(p.vx, p.vy);
+
+                let destroyed = false;
+
+                if (p.travelled >= p.range) {
+                    destroyed = true;
+                } else {
+                    // Check against boxes collisions layout matrix map lists grid
+                    for (let j = boxes.length - 1; j >= 0; j--) {
+                        let box = boxes[j];
+                        let bRadius = box.isCube ? 15 : 25;
+                        if (Math.hypot(p.x - box.x, p.y - box.y) < bRadius) {
+                            if (!box.isCube) {
+                                box.hp -= p.damage;
+                                destroyed = true;
+                                if (box.hp <= 0) {
+                                    // Turn crate container unit into power item token drop pickups object instantly
+                                    box.isCube = true;
+                                    box.hp = 1;
+                                }
+                            }
+                            break;
+                        }
+                    }
+
+                    // Collision verification handling targeting player / bots elements directly loop sequence tracking routines processing
+                    if (!destroyed) {
+                        let targets = [...bots, player];
+                        for (let t of targets) {
+                            if (t.hp > 0 && t !== p.owner) {
+                                if (Math.hypot(p.x - t.x, p.y - t.y) < t.radius) {
+                                    t.takeDamage(p.damage, p.owner);
+                                    destroyed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (destroyed) {
+                    projectiles.splice(i, 1);
+                }
+            }
+
+            // Check Object Interaction Intersections Collisions Pickup Item Elements Engine Logic
+            for (let i = boxes.length - 1; i >= 0; i--) {
+                let b = boxes[i];
+                if (b.isCube) {
+                    // Check if player or bots walk over power cubes to pick them up
+                    let targets = [...bots, player];
+                    for (let t of targets) {
+                        if (t.hp > 0 && Math.hypot(t.x - b.x, t.y - b.y) < t.radius + 15) {
+                            t.powerCubes++;
+                            t.hp = Math.min(t.currentMaxHp, t.hp + 400); // instantly gain extra health point cap configurations limits offsets
+                            boxes.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Bind Camera Target Tracking Coordinates on Player coordinates safely centered position frames limits locked constraints mapping positions
+            camera.x = player.x - canvas.width / 2;
+            camera.y = player.y - canvas.height / 2;
+        }
+
+        function renderGraphics() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+
+            // Draw Ground Floor Grid Tiling System patterns explicitly rendered loops instructions
+            ctx.fillStyle = '#558b2f';
+            ctx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
+            
+            ctx.strokeStyle = '#689f38';
+            ctx.lineWidth = 4;
+            let gridSize = 100;
+            for (let x = 0; x < MAP_SIZE; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, MAP_SIZE); ctx.stroke();
+            }
+            for (let y = 0; y < MAP_SIZE; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(MAP_SIZE, y); ctx.stroke();
+            }
+
+            // Draw Objects, Powerboxes, Drops lists models matrices maps tracking routines loop rendering processing
+            boxes.forEach(b => {
+                if (b.isCube) {
+                    // Draw Power Cube Gem Token Item visual models asset
+                    ctx.fillStyle = '#e91e63';
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('💎', b.x, b.y);
+                } else {
+                    // Draw Wood Supply Storage Crate Target Box item structures models
+                    ctx.fillStyle = '#ffb300';
+                    ctx.fillRect(b.x - 24, b.y - 24, 48, 48);
+                    ctx.strokeStyle = '#5d4037';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(b.x - 24, b.y - 24, 48, 48);
+                    
+                    // Draw Box Inner Cross Diagonal brace supports
+                    ctx.beginPath();
+                    ctx.moveTo(b.x - 24, b.y - 24); ctx.lineTo(b.x + 24, b.y + 24);
+                    ctx.moveTo(b.x + 24, b.y - 24); ctx.lineTo(b.x - 24, b.y + 24);
+                    ctx.stroke();
+
+                    // Crate HP Display Health Bar indicator overlay parameters print out layout mapping
+                    let pct = b.hp / b.maxHp;
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(b.x - 20, b.y - 36, 40, 5);
+                    ctx.fillStyle = '#ffeb3b';
+                    ctx.fillRect(b.x - 20, b.y - 36, 40 * pct, 5);
+                }
+            });
+
+            // Draw Living Entities Characters Stack layers inside scene frame
+            bots.forEach(bot => { if (bot.hp > 0) bot.draw(); });
+            if (player.hp > 0) player.draw();
+
+            // Render Laser Blasts Ammunition Bullets Projectiles vectors frames paths logic loop routines
+            projectiles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+
+            // Draw Toxic Smoke Storm Ring Perimeter Limits Boundaries Matrix Mapping layout visually
+            ctx.strokeStyle = 'rgba(121, 85, 72, 0.6)';
+            ctx.lineWidth = 20;
+            ctx.beginPath();
+            ctx.arc(MAP_SIZE/2, MAP_SIZE/2, smokeRadius, 0, Math.PI*2);
+            ctx.stroke();
+
+            // Overlay Toxic Gas Fill outside Safe Room Circle Zones Masking Parameters logic checks layer drawing
+            ctx.fillStyle = 'rgba(76, 175, 80, 0.25)';
+            ctx.beginPath();
+            ctx.rect(0, 0, MAP_SIZE, MAP_SIZE);
+            ctx.arc(MAP_SIZE/2, MAP_SIZE/2, smokeRadius, 0, Math.PI*2, true);
+            ctx.fill();
+
+            ctx.restore();
+
+            // Screen space Canvas absolute localized interface overlays drawing execution routines stack loops
+            if (toastTimer > 0) {
+                toastTimer--;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+                ctx.fillRect(canvas.width/2 - 175, 120, 350, 45);
+                ctx.fillStyle = '#ffeb3b';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(toastText, canvas.width/2, 148);
+            }
+        }
+
+        // Screen Resize event handler listener tracker
+        window.addEventListener('resize', () => {
+            if (gameActive) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+    </script>
+</body>
+</html>
